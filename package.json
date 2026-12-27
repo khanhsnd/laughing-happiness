@@ -1,0 +1,11 @@
+{
+  "name": "tan-nguyet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game nhập vai hành động chạy trên trình duyệt",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.js"
+  }
+}
