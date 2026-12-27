@@ -1,0 +1,41 @@
+import type { Game } from '../Game';
+import { Flag } from '../core/types';
+import { dist, toward } from '../core/math';
+import { CREEP_BASE } from './Creep';
+import type { Hero } from './Hero';
+import { Unit } from './Unit';
+
+/** Flies purchases from the base to its hero, and can be shot down on the way. */
+export class Courier extends Unit {
+  readonly kind = 'courier' as const;
+  private state: 'home' | 'deliver' | 'return' = 'home';
+  deadFor = 0;
+
+  constructor(game: Game, readonly hero: Hero) {
+    super(game, { team: hero.team, pos: game.map.fountains[hero.team as 0 | 1], name: `${hero.name}'s Courier`, visual: `courier.${hero.team}`, radius: 20,
+      base: { ...CREEP_BASE, maxHp: 90, moveSpeed: 420, dayVision: 300, nightVision: 300 } });
+    this.addModifier({ id: 'flying', flags: Flag.Phased, dispellable: false }, true);
+  }
+  get carrying(): boolean { return this.state === 'deliver'; }
+
+  tickCourier(dt: number): void {
+    const home = this.game.map.fountains[this.team as 0 | 1], h = this.hero;
+    if (!this.alive) {
+      this.deadFor -= dt;
+      if (this.deadFor <= 0) { this.alive = true; this.state = 'home'; this.pos = { ...home }; this.invalidate(); this.hp = this.stats.maxHp; this.game.events.emit('unitSpawned', { unit: this }); }
+      return;
+    }
+    if (this.state === 'home') { if (h.alive && !h.inFountain && h.inventory.deliverable()) this.state = 'deliver'; else return; }
+    if (this.state === 'deliver') {
+      if (!h.alive || !h.inventory.deliverable()) this.state = 'return';
+      else if (dist(this.pos, h.pos) < 150) { h.inventory.collectStash(); this.state = 'return'; }
+    }
+    if (this.state === 'return' && dist(this.pos, home) < 60) { this.state = 'home'; return; }
+    const goal = this.state === 'deliver' ? h.pos : home;
+    this.facing = Math.atan2(goal.y - this.pos.y, goal.x - this.pos.x);
+    this.pos = toward(this.pos, goal, Math.min(dist(this.pos, goal), (this.stats.moveSpeed + this.game.time * 0.05) * dt));
+    this.mover.moving = true;
+  }
+  protected override onDeath(): void { this.deadFor = 60 + this.hero.level * 5; }
+  protected override act(): void {}
+}
