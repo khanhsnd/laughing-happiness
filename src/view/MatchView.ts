@@ -82,7 +82,7 @@ export class MatchView {
   render(alpha: number, dt: number): void {
     const g = this.match.game, cam = this.camera, fx = this.fx; this.time += dt;
     fx.focus = { x: cam.x * UNIT, y: cam.z * UNIT };
-    cam.width = this.pipeline.width; cam.height = this.pipeline.height; cam.shakeX = (Math.random() - 0.5) * fx.shakeAmount; cam.shakeY = (Math.random() - 0.5) * fx.shakeAmount; cam.update();
+    cam.width = this.pipeline.width; cam.height = this.pipeline.height; if (dt > 0) { cam.shakeX = (Math.random() - 0.5) * fx.shakeAmount; cam.shakeY = (Math.random() - 0.5) * fx.shakeAmount; } cam.update();
     this.stacks.begin(); fx.update(dt); this.terrain.update(this.time);
     for (const { z, run } of this.zones.values()) if (run && this.near(z.pos, 900)) run(dt, z.age);
     const cover: { x: number; z: number }[] = [];

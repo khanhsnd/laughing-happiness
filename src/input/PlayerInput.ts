@@ -19,7 +19,7 @@ const COAST = 1.2;
 import { KEYS } from './bindings';
 
 export interface InputHost {
-  say(text: string): void; toggleShop(): void; toggleScores(on: boolean): void; togglePause(): void; toggleTalents(): void; back(): boolean; toggleHelp(): void;
+  say(text: string): void; toggleShop(): void; toggleScores(on: boolean): void; togglePause(): void; toggleTalents(): void; back(): boolean; toggleHelp(): void; toggleFreeze(): void; readonly frozen: boolean;
   ping(p: Vec2, plan: Plan['type']): void; readonly quickCast: boolean; readonly edgePan: boolean; readonly blocked: boolean; sound(name: string): void;
 }
 type Aim = { kind: 'cast'; ability: Ability } | { kind: 'attack' };
@@ -110,6 +110,8 @@ export class PlayerInput {
 
   // ---- keys
   private key(e: KeyboardEvent): void {
+    if (e.code === KEYS.freeze) { e.preventDefault(); if (!e.repeat) this.host.toggleFreeze(); return; }
+    if (this.host.frozen) { if (!e.ctrlKey && !e.metaKey) e.preventDefault(); if (!e.repeat && (e.code === KEYS.back || e.code === KEYS.pause)) this.host.toggleFreeze(); return; }
     if (e.target instanceof HTMLInputElement) { if (e.code === KEYS.back) e.target.blur(); return; }
     if (['Tab', 'Space', 'F1', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.metaKey) return;
     const fresh = !e.repeat; this.held.add(e.code);

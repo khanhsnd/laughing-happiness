@@ -55,3 +55,4 @@ kbd{font:inherit;color:var(--dim)}.gold{color:var(--gold);font-weight:400}
 .own-items{background:#1a1519;padding:9px;display:grid;gap:6px}.own-items h4{color:var(--dim)}
 @media(max-width:900px){.select{grid-template-columns:1fr 1fr}.stagebox{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:no-preference){.toast{transition:opacity .15s steps(3)}.shout>div{animation:land .25s steps(4)}@keyframes land{from{transform:translateY(-24px);opacity:0}}}
+.menu.still{background:#0d0b1080}.still>div{display:grid;justify-items:center;gap:18px}.still h2{font-size:84px;line-height:.9;color:#f6ecd2;text-shadow:0 4px 0 var(--night),4px 0 0 var(--night),-4px 0 0 var(--night)}.still kbd{color:var(--night)}

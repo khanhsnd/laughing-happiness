@@ -47,7 +47,7 @@ export class GameScreen implements InputHost {
       this.input.update(real, innerWidth, innerHeight);
     }
     if (this.s.zoom !== this.view.camera.zoom) { this.s.zoom = this.view.camera.zoom; save(this.s); }
-    this.audio.update(); this.view.render(this.acc / TICK, this.paused ? 0 : real); this.overlay.draw(this.paused ? 0 : real); this.hud.update(real); const over = this.view.hovered; this.stage.className = this.input.aim ? 'cast' : over && over.isEnemyOf(this.match.player!) ? 'foe' : ''; this.frame++;
+    this.audio.update(); this.view.render(this.acc / TICK, this.paused ? 0 : real); this.overlay.draw(this.paused ? 0 : real); this.hud.update(this.frozen ? 0 : real); const over = this.view.hovered; this.stage.className = this.input.aim ? 'cast' : over && over.isEnemyOf(this.match.player!) ? 'foe' : ''; this.frame++;
   };
   private assist(): void { if (this.s.autoBuy) this.shopper.update(TICK); if (this.s.autoSkill) this.skiller.update(); }
   /** Steps the picture down on machines that cannot keep up. Rules and speed never change. */
@@ -71,9 +71,17 @@ export class GameScreen implements InputHost {
     const range = (n: string, k: 'volume' | 'music') => h('label', {}, n, h('input', { id: k, type: 'range', min: '0', max: '1', step: '0.05', value: String(s[k]), oninput: (e: Event) => { s[k] = Number((e.target as HTMLInputElement).value); done(); } })), check = (n: string, k: 'quickCast' | 'edgePan' | 'autoBuy' | 'autoSkill') => h('label', {}, n, h('input', { id: k, type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; done(); } }));
     const detail = h('div.btns'), draw = () => detail.replaceChildren(...(['auto', 'high', 'low'] as const).map((d) => h('button', { 'aria-pressed': String(s.detail === d), onclick: () => { s.detail = d; this.quality = d === 'low' ? 2 : 0; this.resize(); done(); draw(); } }, { auto: 'Tự chỉnh', high: 'Đầy đủ', low: 'Nhẹ máy' }[d]))); draw();
     const sizes = h('div.btns'), drawSizes = () => sizes.replaceChildren(...([['Nhỏ', 0.7], ['Vừa', 0.8], ['To', 1]] as const).map(([n, v]) => h('button', { 'aria-pressed': String(s.hud === v), onclick: () => { s.hud = v; this.hudSize(); done(); drawSizes(); } }, n))); drawSizes();
-    const keys: [string, string][] = [['Chuột phải', 'Đi, đánh, hoặc đi theo. Con trỏ thành kiếm là trúng địch'], ['Kéo chuột trái', 'Đẩy góc nhìn. Phím mũi tên hoặc đưa chuột ra mép cũng được'], ['Q W E R', 'Chiêu. Giữ Ctrl để học chiêu'], ['Z X C V B N', 'Món đồ, hoặc phím 1 đến 6'], ['Alt + chiêu', 'Dùng lên chính mình'], ['A', 'Vừa đi vừa đánh. Bấm vào lính mình yếu máu để từ chối'], ['S, H', 'Dừng lại, giữ vị trí'], ['T', 'Waystone: dịch chuyển tới công trình'], ['F', 'Cửa hàng'], ['U', 'Thiên phú'], ['G', 'Gia cố công trình'], ['Alt + bấm chuột', 'Gọi cả đội tới đó'], ['Space, Y', 'Về chỗ tướng, đi theo tướng'], ['Shift', 'Xếp lệnh nối tiếp'], ['Lăn chuột', 'Nhìn rộng hơn hoặc gần hơn'], ['Tab, P', 'Bảng điểm, tạm dừng']];
+    const keys: [string, string][] = [['Chuột phải', 'Đi, đánh, hoặc đi theo. Con trỏ thành kiếm là trúng địch'], ['Kéo chuột trái', 'Đẩy góc nhìn. Phím mũi tên hoặc đưa chuột ra mép cũng được'], ['Q W E R', 'Chiêu. Giữ Ctrl để học chiêu'], ['Z X C V B N', 'Món đồ, hoặc phím 1 đến 6'], ['Alt + chiêu', 'Dùng lên chính mình'], ['A', 'Vừa đi vừa đánh. Bấm vào lính mình yếu máu để từ chối'], ['S, H', 'Dừng lại, giữ vị trí'], ['T', 'Waystone: dịch chuyển tới công trình'], ['F', 'Cửa hàng'], ['U', 'Thiên phú'], ['G', 'Gia cố công trình'], ['Alt + bấm chuột', 'Gọi cả đội tới đó'], ['Space, Y', 'Về chỗ tướng, đi theo tướng'], ['Shift', 'Xếp lệnh nối tiếp'], ['Lăn chuột', 'Nhìn rộng hơn hoặc gần hơn'], ['F9', 'Tạm dừng trận, mọi thứ đứng yên'], ['Tab, P', 'Bảng điểm, mở menu này']];
     this.menu = h('div.menu', {}, h('div.panel.on', {}, h('h2', {}, 'Tạm dừng'), h('div.btns', {}, h('button.primary', { onclick: () => this.closeMenu() }, 'Quay lại trận'), h('button', { onclick: () => { this.dispose(); this.leave(); } }, 'Rời trận')), h('div.keys', {}, ...keys.flatMap(([a, b]) => [h('b', {}, a), h('span', {}, b)])), h('div.opts', {}, check('Dùng chiêu nhanh: bấm phím là tung ngay', 'quickCast'), check('Đẩy chuột ra mép để di chuyển góc nhìn', 'edgePan'), check('Tự mua đồ gợi ý', 'autoBuy'), check('Tự học chiêu', 'autoSkill'), range('Âm thanh', 'volume'), range('Nhạc nền', 'music'), h('label', {}, 'Độ chi tiết hình', detail), h('label', {}, 'Cỡ giao diện', sizes))));
     this.root.append(this.menu);
+  }
+  private still: HTMLElement | null = null;
+  get frozen(): boolean { return this.still !== null; }
+  /** Stops the whole match on the spot, sound and picture included. Nothing can be bought, learned or ordered until it runs again. */
+  toggleFreeze(): void {
+    if (this.still) { this.still.remove(); this.still = null; this.paused = false; this.hud.el.inert = false; this.last = performance.now(); this.audio.hush(false); return; }
+    if (this.ended || this.menu) return; this.paused = true; this.hud.el.inert = true; this.audio.hush(true);
+    this.still = h('div.menu.still', {}, h('div', {}, h('h2', {}, 'Tạm dừng'), h('button.primary', { onclick: () => this.toggleFreeze() }, 'Chơi tiếp ', h('kbd', {}, 'F9')))); this.root.append(this.still);
   }
   private hudSize(): void { this.hud.el.style.setProperty('--ui', String(this.s.hud)); }
   private closeMenu(): void { this.menu?.remove(); this.menu = null; this.paused = false; this.last = performance.now(); }

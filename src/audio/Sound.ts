@@ -37,10 +37,12 @@ export class Sound {
     const c = this.ctx!, raw = render(BEDS[id](), BED_SECONDS + 1), n = BED_SECONDS * RATE, d = raw.slice(0, n); for (let i = 0; i < RATE; i++) { const k = i / RATE; d[i] = raw[i] * k + raw[n + i] * (1 - k); }
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buffer(d); s.loop = true; g.gain.value = 0; s.connect(g).connect(this.out); s.start(); this.beds.set(id, g);
   }
+  /** Stops every sound where it is, and picks up from there. */
+  hush(on: boolean): void { if (on) { void this.ctx?.suspend(); this.music?.pause(); } else { void this.ctx?.resume(); void this.music?.play().catch(() => {}); } }
   setVolume(v: number, m: number): void { this.volume = v; this.musicVolume = m; if (this.ctx) this.out.gain.value = v; if (this.music) this.music.volume = m; }
 
   play(name: string, pos?: Vec2, gain = 1, rate = 1): void {
-    const c = this.ctx, id = name in SOUNDS ? name : ALIAS[name] ?? '', b = this.data.get(id); if (!c || !b || this.voices > 40) return; let pan = 0; gain *= SOUNDS[id].gain;
+    const c = this.ctx, id = name in SOUNDS ? name : ALIAS[name] ?? '', b = this.data.get(id); if (!c || c.state !== 'running' || !b || this.voices > 40) return; let pan = 0; gain *= SOUNDS[id].gain;
     if (pos) { if (!this.view) return; const cam = this.view.camera, dx = pos.x / 80 - cam.x, d = Math.hypot(dx, pos.y / 80 - cam.z); gain *= Math.max(0, 1 - d / 36) ** 1.3; pan = Math.max(-0.7, Math.min(0.7, dx / 28)); }
     if (gain < 0.012 || c.currentTime - (this.last.get(id) ?? -9) < 0.045) return; this.last.set(id, c.currentTime);
     const n = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); n.buffer = b; n.playbackRate.value = (SOUNDS[id].rate ?? 1) * rate * (pos ? 0.93 + Math.random() * 0.14 : 1); g.gain.value = gain; p.pan.value = pan; n.connect(g).connect(p).connect(this.out); this.voices++; n.onended = () => { this.voices--; }; n.start();
