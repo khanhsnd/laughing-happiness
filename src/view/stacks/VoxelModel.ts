@@ -1,7 +1,7 @@
 import { ink, nearest } from '../palette';
 
 /** A block of palette indexes: x, z across a slice, y up the stack. 0 is empty. */
-export interface StackData { size: number; layers: number; frames: number; anims: Record<string, [number, number]>; data: Uint8Array }
+export interface StackData { size: number; layers: number; frames: number; anims: Record<string, [number, number]>; /** Voxel size against the normal one. */ voxel?: number; data: Uint8Array }
 
 type Paint = string | string[] | ((x: number, y: number, z: number) => string | null);
 

@@ -32,8 +32,8 @@ export class Minimap {
     x.imageSmoothingEnabled = false; x.drawImage(this.base, 0, 0);
     if (V.team !== null && !g.vision.revealAll) { const f = g.vision.fog[V.team as 0 | 1], fx = this.fog.getContext('2d')!, im = fx.createImageData(FOG_N, FOG_N); for (let i = 0; i < f.length; i++) im.data[i * 4 + 3] = f[i] ? 0 : 118; fx.putImageData(im, 0, 0); x.drawImage(this.fog, 0, 0, N, N); }
     const box = (p: Vec2, r: number, c: string) => { const a = Math.round(s(p.x) - r / 2), b = Math.round(s(p.y) - r / 2); x.fillStyle = '#0d0b10'; x.fillRect(a - 1, b - 1, r + 2, r + 2); x.fillStyle = c; x.fillRect(a, b, r, r); };
-    for (const c of g.map.camps) if (g.neutrals.some((n) => n.camp === c && n.alive)) { x.fillStyle = '#b98a54'; x.fillRect(Math.round(s(c.pos.x)) - 1, Math.round(s(c.pos.y)) - 1, 2, 2); }
-    if (g.lair.boss) box(g.lair.boss.pos, 5, '#5ff0d0'); for (const r of g.runes.active) box(r.pos, 3, r.type === 'bounty' ? '#ffe08a' : '#d59bff');
+    for (const c of g.map.camps) if (g.neutrals.some((n) => n.camp === c && n.alive)) { const big = c.tier === 'guardian'; x.fillStyle = big ? '#d59bff' : '#b98a54'; x.fillRect(Math.round(s(c.pos.x)) - 1, Math.round(s(c.pos.y)) - 1, big ? 4 : 2, big ? 4 : 2); }
+    for (const b of g.lair.bosses) box(b.pos, 5, b.def.id === 'drake' ? '#ff9a3c' : '#5ff0d0'); for (const r of g.runes.active) box(r.pos, 3, r.type === 'bounty' ? '#ffe08a' : '#d59bff');
     for (const b of [...g.barracks, ...g.towers, ...g.ancients]) if (b.alive) box(b.pos, b.kind === 'ancient' ? 9 : b.kind === 'tower' ? 5 : 4, SIDE_INK[b.team]);
     for (const u of g.units) if (u.alive && (u.kind === 'creep' || u.kind === 'ward' || (u.kind === 'courier' && u.mover.moving && u !== me?.courier)) && V.canSee(u)) { x.fillStyle = u.kind === 'ward' ? '#e6bf55' : SIDE_INK[u.team]; x.fillRect(Math.round(s(u.pos.x)) - 1, Math.round(s(u.pos.y)) - 1, 2, 2); }
     if (me?.courier.alive && me.courier.mover.moving) box(me.courier.pos, 4, '#ffe08a');

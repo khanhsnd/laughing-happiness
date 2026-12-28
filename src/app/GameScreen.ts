@@ -1,6 +1,7 @@
 import { Match } from '../sim/Match';
 import { TICK } from '../sim/Game';
-import { heroById, heroesOf } from '../sim/heroes';
+import { Rng } from '../sim/core/math';
+import { heroById, lineup } from '../sim/heroes';
 import { Shopper } from '../sim/ai/Shopper';
 import { Skiller } from '../sim/ai/Skiller';
 import type { Plan } from '../sim/ai/TeamBrain';
@@ -17,8 +18,8 @@ import { PlayerInput, planAt, type InputHost } from '../input/PlayerInput';
 import type { Sound } from '../audio/Sound';
 import { save, type Settings } from './Settings';
 
-/** Rows of game pixels aimed for at each level of detail. */
-const HEIGHTS = [540, 400, 300];
+/** Screen pixels per game pixel at each level of detail, on a screen 1080 pixels high. */
+const COARSE = [1, 2, 3];
 /** One match from start to end: runs the clock, connects simulation, view, HUD and input. */
 export class GameScreen implements InputHost {
   readonly match: Match; readonly view: MatchView; readonly hud: Hud; readonly input: PlayerInput;
@@ -28,7 +29,7 @@ export class GameScreen implements InputHost {
   speed = 1;
 
   constructor(private readonly root: HTMLElement, private readonly s: Settings, skins: SkinRegistry, lib: StackLibrary, private readonly audio: Sound, private readonly leave: () => void, seed = Date.now() % 1e6) {
-    const hero = heroById(s.hero); this.match = new Match({ mountain: heroesOf(0), deep: heroesOf(1), seed, playerHero: s.hero, playerTeam: hero.team, allyDifficulty: s.ally, enemyDifficulty: s.enemy, pace: s.pace }); const me = this.match.player!;
+    const hero = heroById(s.hero), draw = new Rng(seed ^ 0x5bd1); this.match = new Match({ mountain: lineup(0, draw, s.hero), deep: lineup(1, draw, s.hero), seed, playerHero: s.hero, playerTeam: hero.team, allyDifficulty: s.ally, enemyDifficulty: s.enemy, pace: s.pace }); const me = this.match.player!;
     this.match.game.vision.fogFor = me.team; this.view = new MatchView(this.stage, this.match, skins, lib, me.team); this.overlay = new Overlay(this.over, this.view); this.shopper = new Shopper(me); this.skiller = new Skiller(me);
     root.replaceChildren(this.stage, this.over); this.view.camera.lookAt(me.pos); this.view.camera.zoom = Math.max(0, Math.min(ZOOMS.length - 1, s.zoom)); this.quality = s.detail === 'low' ? 2 : 0; this.resize(); this.warm();
     this.hud = new Hud(this.match, this.view, skins, lib, { cast: (a, self) => { if (!this.blocked) this.input.begin(a, self); }, waystone: () => this.input.useWaystone(), plan: (p) => this.ping(me.pos, p), allMid: () => this.ping(this.match.brains[me.team as 0 | 1].front('mid').pos, 'push', 'Cả đội all mid'), sound: (n) => this.sound(n), menu: () => this.openMenu(), watch: (u) => { this.input.following = false; if (this.view.canSee(u)) this.view.camera.lookAt(u.pos); } });
@@ -38,7 +39,7 @@ export class GameScreen implements InputHost {
   }
   /** Draws once with everything that may appear, so the first spell does not stall. */
   private warm(): void { this.view.stacks.begin(); for (const st of this.view.skins.allStacks()) this.view.stacks.batch(st, 'effect'); this.view.stacks.end(); this.view.pipeline.renderer.compile(this.view.scene, this.view.camera.three); }
-  private readonly resize = (): void => { this.view.pipeline.resize(innerWidth, innerHeight, devicePixelRatio || 1, HEIGHTS[this.quality]); this.view.pipeline.shadowsOn = this.quality < 2; this.view.pipeline.bloomOn = this.quality < 2; };
+  private readonly resize = (): void => { this.view.pipeline.resize(innerWidth, innerHeight, devicePixelRatio || 1, COARSE[this.quality]); this.view.pipeline.shadowsOn = this.quality < 2; this.view.pipeline.bloomOn = this.quality < 2; };
 
   private readonly loop = (now: number): void => {
     this.raf = requestAnimationFrame(this.loop); const passed = (now - this.last) / 1000 || 0, real = Math.min(0.1, passed); this.last = now; this.adapt(passed);
@@ -61,8 +62,8 @@ export class GameScreen implements InputHost {
   togglePause(): void { if (this.menu) this.closeMenu(); else this.openMenu(); } toggleHelp(): void { this.togglePause(); }
   back(): boolean { if (this.menu) { this.closeMenu(); return true; } if (this.hud.back()) return true; this.openMenu(); return true; }
   ping(p: Vec2, want: Plan['type'], text?: string): void {
-    const me = this.match.player!, team = me.team as 0 | 1, plan = planAt(this.match, team, p, want); if (want === 'boss' && plan.type !== 'boss') { this.say('Hollow Turtle chưa xuất hiện'); return; }
-    this.match.brains[team].order(plan, 40); this.hud.map.ping('pos' in plan ? plan.pos : p); this.view.play({ name: 'view.move', pos: p }); this.sound('ping'); this.hud.say(text ?? { push: 'Cả đội đi đẩy đường', defend: 'Cả đội về thủ', boss: 'Cả đội đi đánh Rùa', gather: 'Cả đội tập hợp ở đây', lane: '', farm: '' }[plan.type]);
+    const me = this.match.player!, team = me.team as 0 | 1, plan = planAt(this.match, team, p, want); if (want === 'boss' && plan.type !== 'boss') { this.say('Chưa có boss nào xuất hiện'); return; }
+    this.match.brains[team].order(plan, 40); this.hud.map.ping('pos' in plan ? plan.pos : p); this.view.play({ name: 'view.move', pos: p }); this.sound('ping'); this.hud.say(text ?? { push: 'Cả đội đi đẩy đường', defend: 'Cả đội về thủ', boss: 'Cả đội đi đánh boss', gather: 'Cả đội tập hợp ở đây', lane: '', farm: '' }[plan.type]);
   }
 
   // ---- menus

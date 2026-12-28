@@ -1,3 +1,4 @@
+import type { Boss } from '../units/Boss';
 import type { Game } from '../Game';
 import type { System } from '../systems/System';
 import type { Hero, Role } from '../units/Hero';
@@ -12,7 +13,7 @@ export type Plan =
   | { type: 'farm' }
   | { type: 'push'; lane: LaneId; pos: Vec2; target: Building | null }
   | { type: 'defend'; lane: LaneId; pos: Vec2 }
-  | { type: 'boss'; pos: Vec2 }
+  | { type: 'boss'; pos: Vec2; boss: Boss }
   | { type: 'gather'; pos: Vec2 };
 
 const LANING_ENDS = 600;
@@ -99,14 +100,15 @@ export class TeamBrain implements System {
       return this.setPlan(this.pushPlan(numbers));
     }
     if (this.plan.type === 'boss') {
-      if (!g.lair.boss || alive.length < 4 || edge < 0.8 || t - this.since > 75) this.setPlan({ type: 'farm' });
+      if (!this.plan.boss.alive || alive.length < 4 || edge < 0.8 || t - this.since > 75) this.setPlan({ type: 'farm' });
       return;
     }
     if (g.age < LANING_ENDS && numbers < 3) return this.setPlan({ type: 'lane' });
 
     // A won fight buys time: take the boss when it is up, a building otherwise.
     const wonFight = numbers >= 2 && healthy >= 3;
-    if (g.lair.boss && g.age > 1080 && healthy >= 4 && (wonFight || (numbers >= 0 && edge > 1.1)) && t > this.regroupUntil) return this.setPlan({ type: 'boss', pos: g.lair.boss.pos });
+    const prey = g.lair.prey(this.team);
+    if (prey && healthy >= 4 && (wonFight || (numbers >= 0 && edge > 1.1)) && t > this.regroupUntil) return this.setPlan({ type: 'boss', pos: prey.pos, boss: prey });
     if (wonFight) return this.setPlan(this.pushPlan(numbers));
     const late = Math.min(0.4, Math.max(0, (g.age - 1260) / 2000));
     if (t > this.regroupUntil && healthy >= 4 && edge > 1.18 - late && g.age > 780) return this.setPlan(this.pushPlan(numbers));

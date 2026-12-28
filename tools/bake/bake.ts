@@ -1,8 +1,10 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { PALETTE, nearest, rgb } from '../../src/view/palette';
+import { GLOW_START, PALETTE, nearest, rgb } from '../../src/view/palette';
+import { PackedStack } from '../../src/view/stacks/PackedStack';
 import { RECIPES, type Recipe } from './recipes';
+import { declutter } from './declutter';
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, ReturnType<typeof loader.loadAsync>>();
@@ -83,7 +85,7 @@ function voxelise(root: T.Object3D, o: Recipe, k: { scale: number; ox: number; o
           const u = uv ? uv.getX(a) * r + uv.getX(b) * s + uv.getX(c) * q : 0, w = uv ? uv.getY(a) * r + uv.getY(b) * s + uv.getY(c) * q : 0;
           const cc = col ? [col.getX(a) * r + col.getX(b) * s + col.getX(c) * q, col.getY(a) * r + col.getY(b) * s + col.getY(c) * q, col.getZ(a) * r + col.getZ(b) * s + col.getZ(c) * q].map((x) => Math.pow(Math.max(0, x), 1 / 2.2)) : [1, 1, 1];
           const ci = paint(u, w, cc[0], cc[1], cc[2]);
-          grid.add(Math.floor(W.x), Math.floor(W.y), Math.floor(W.z), ci, ci > 45 ? 4 : 1);
+          grid.add(Math.floor(W.x), Math.floor(W.y), Math.floor(W.z), ci, ci > GLOW_START ? 4 : 1);
         }
       }
     }
@@ -91,7 +93,11 @@ function voxelise(root: T.Object3D, o: Recipe, k: { scale: number; ox: number; o
   return grid.solid();
 }
 
-export async function bake(o: Recipe): Promise<{ png: string; json: object }> {
+/** Voxels are this much finer than those drawn in code. Recipes are written in the coarse size. */
+const FINE = 1.5;
+export interface Baked { atlas: string; width: number; height: number; palette: string[]; json: object }
+export async function bake(r: Recipe): Promise<Baked> {
+  const o: Recipe = { ...r, size: Math.ceil((r.size * FINE) / 2) * 2, layers: Math.ceil(r.layers * FINE), scale: r.scale * FINE };
   const base = await load(o.model), root = base.scene; root.position.set(0, 0, 0); root.rotation.y = o.yaw ?? 0;
   const libs = new Map<string, T.AnimationClip[]>(); libs.set('', base.animations);
   for (const c of Object.values(o.clips)) if (c.clip.includes(':')) { const f = c.clip.split(':')[0]; if (!libs.has(f)) libs.set(f, (await load(`animations/rig-${f}`)).animations); }
@@ -125,10 +131,10 @@ export async function bake(o: Recipe): Promise<{ png: string; json: object }> {
   for (const bone of Object.keys(o.gear ?? {})) { const n = root.getObjectByName(bone); if (n) for (const ch of [...n.children]) if (ch.userData.gear) n.remove(ch); }
   // Trim empty layers at the top.
   let top = 1; for (const f of frames) for (let y = o.layers - 1; y >= top; y--) if (f.subarray(y * o.size ** 2, (y + 1) * o.size ** 2).some((x) => x)) { top = y + 1; break; }
-  const c = document.createElement('canvas'); c.width = o.size * top; c.height = o.size * frames.length;
-  const x = c.getContext('2d')!, img = x.createImageData(c.width, c.height);
-  frames.forEach((f, fi) => { for (let y = 0; y < top; y++) for (let z = 0; z < o.size; z++) for (let i = 0; i < o.size; i++) { const ci = f[(y * o.size + z) * o.size + i]; if (!ci) continue; const q = ((fi * o.size + z) * c.width + y * o.size + i) * 4, r = rgb(PALETTE[ci - 1]); img.data.set([r[0], r[1], r[2], 255], q); } });
-  x.putImageData(img, 0, 0);
-  return { png: c.toDataURL('image/png').split(',')[1], json: { size: o.size, layers: top, frames: frames.length, anims } };
+  const slice = o.size ** 2, data = new Uint8Array(slice * top * frames.length); frames.forEach((f, i) => data.set(f.subarray(0, slice * top), i * slice * top));
+  // Heroes keep every voxel: their eyes and trinkets are single specks too.
+  if (!o.id.startsWith('heroes/')) declutter(data, o.size, top, frames.length);
+  const meta = { size: o.size, layers: top, frames: frames.length, anims, voxel: 1 / FINE }, p2 = PackedStack.from({ ...meta, data }); let bin = ''; for (let i = 0; i < p2.atlas.length; i += 8192) bin += String.fromCharCode(...p2.atlas.subarray(i, i + 8192));
+  return { atlas: btoa(bin), width: p2.width, height: p2.height, palette: PALETTE, json: { ...meta, rects: [...p2.rects] } };
 }
 Object.assign(window, { bake: (id: string) => bake(RECIPES.find((r) => r.id === id)!), recipeIds: RECIPES.map((r) => r.id) }); document.title = 'ready';

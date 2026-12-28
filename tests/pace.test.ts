@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { Match } from '../src/sim/Match';
-import { heroesOf } from '../src/sim/heroes';
+import { lineup } from '../src/sim/heroes';
 import { MAX_SCROLLS } from '../src/sim/items/Inventory';
 
-const make = (pace: 'normal' | 'turbo') => new Match({ mountain: heroesOf(0), deep: heroesOf(1), seed: 3, playerHero: 'thornshot', playerTeam: 0, pace }), run = (m: Match, s: number) => { for (let i = 0; i < s * 30; i++) m.step(); };
+const make = (pace: 'normal' | 'turbo') => new Match({ mountain: lineup(0), deep: lineup(1), seed: 3, playerHero: 'thornshot', playerTeam: 0, pace }), run = (m: Match, s: number) => { for (let i = 0; i < s * 30; i++) m.step(); };
 
 it('turbo doubles gold and experience and shortens death', () => {
   const [a, b] = [make('normal'), make('turbo')].map((m) => { const p = m.player!, g0 = p.gold, x0 = p.xp; p.earn(100); p.gainXp(100); const got = [p.gold - g0, p.xp - x0]; m.game.damage({ source: m.game.heroesOf(1)[0], target: p, amount: 99999, type: 'pure' }); return [...got, p.respawnIn]; });

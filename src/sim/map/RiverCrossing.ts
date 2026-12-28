@@ -45,6 +45,9 @@ export class RiverCrossing implements MapDefinition {
       [vec(-4300, -900), vec(-4600, -2900), vec(-3700, -3300)],
       [vec(-4600, -2900), vec(-6240, -2900)],
       [vec(1000, 2800), vec(1750, 2150)],
+      [vec(2300, 4300), vec(3750, 5000)],
+      [vec(-4600, -2900), vec(-5350, -1900), vec(-6240, -1900)],
+      [vec(-4200, 1300), vec(-5050, 250), vec(-4300, -900)],
     ];
     this.paths = [...half, ...half.map((l) => l.map(mirror))];
     const camp = (x: number, y: number, tier: CampTier): CampDef[] => [
@@ -52,7 +55,7 @@ export class RiverCrossing implements MapDefinition {
     this.camps = [
       ...camp(700, 4300, 'small'), ...camp(-2600, 4300, 'medium'), ...camp(2300, 4300, 'medium'), ...camp(-900, 3300, 'large'),
       ...camp(-600, 1900, 'large'), ...camp(-4200, 1300, 'medium'), ...camp(-2200, -300, 'large'), ...camp(-4300, -900, 'ancient'),
-      ...camp(-4600, -2900, 'medium'),
+      ...camp(-4600, -2900, 'medium'), ...camp(3750, 5000, 'small'), ...camp(-5350, -1900, 'small'), ...camp(-5050, 250, 'guardian'),
     ];
     this.buildBases();
   }

@@ -53,11 +53,11 @@ export class Terrain {
       fragmentShader: /* glsl */ `precision highp float; in vec3 w; layout(location=0) out vec4 gColor; layout(location=1) out vec4 gInfo; uniform sampler2D tMask,tRamp; uniform float uHalf; uniform vec4 uBase; ${NOISE}
       vec3 ramp(float r,float v){ return texelFetch(tRamp,ivec2(int(clamp(v,0.,.999)*8.),int(r)),0).rgb; }
       void main(){
-        vec2 s=(floor(w.xz*16.)+.5)/16.; vec4 m=texture(tMask,s/(uHalf*2.)+.5); vec3 n=normalize(cross(dFdx(w),dFdy(w))); float up=abs(n.y);
-        float big=vn(s*.35), mid=vn(s*1.7), fine=h2(s*16.), side=step(.5,m.a+(mid-.5)*.5);
+        vec2 s=(floor(w.xz*24.)+.5)/24.; vec4 m=texture(tMask,s/(uHalf*2.)+.5); vec3 n=normalize(cross(dFdx(w),dFdy(w))); float up=abs(n.y);
+        float big=vn(s*.35), mid=vn(s*1.7), fine=h2(s*24.), side=step(.5,m.a+(mid-.5)*.5);
         vec3 col;
         if(up<.55){ // cliff faces show their layers
-          float y=floor(w.y*16.)/16.; float band=fract(y*2.1+vn(vec2(s.x*.3+s.y*.3,y))*.7); col=ramp(4.,band)*(.55+.35*step(.5,fract(y*8.))); col=mix(col,col*vec3(.75,1.05,1.05),side); }
+          float y=floor(w.y*24.)/24.; float band=fract(y*2.1+vn(vec2(s.x*.3+s.y*.3,y))*.7); col=ramp(4.,band)*(.55+.35*step(.5,fract(y*8.))); col=mix(col,col*vec3(.75,1.05,1.05),side); }
         else {
           float v=.16+big*.42+mid*.2+(fine>.97?.12:0.); col=ramp(side,v);
           float edge=smoothstep(.0,.5,m.g+(mid-.5)*.34);
@@ -84,11 +84,11 @@ export class Terrain {
     const mat = new T.ShaderMaterial({
       glslVersion: T.GLSL3, uniforms: { tMask: { value: mask }, uHalf: { value: half }, uTime: { value: 0 }, uC: { value: c } }, vertexShader: 'out vec3 w; void main(){ w=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
       fragmentShader: /* glsl */ `precision highp float; in vec3 w; layout(location=0) out vec4 gColor; layout(location=1) out vec4 gInfo; uniform sampler2D tMask; uniform float uHalf,uTime; uniform vec3 uC[5]; ${NOISE}
-      void main(){ vec2 s=(floor(w.xz*16.)+.5)/16.; float h=texture(tMask,s/(uHalf*2.)+.5).r*255./60.-2., deep=${WATER_Y.toFixed(2)}-h; if(deep<-.02) discard;
+      void main(){ vec2 s=(floor(w.xz*24.)+.5)/24.; float h=texture(tMask,s/(uHalf*2.)+.5).r*255./60.-2., deep=${WATER_Y.toFixed(2)}-h; if(deep<-.02) discard;
         float T_=floor(uTime*8.)/8.; vec2 f=vec2(T_*.35,T_*.35); float a=vn(s*1.1+f), b=vn(s*1.6-f*.7+9.), v=abs(a-b);
         vec3 col=deep>.3?uC[0]:uC[1]; if(v<.03) col=mix(col,uC[2],.45); if(v<.012&&h2(floor(s*3.)+floor(T_*2.))>.72) col=mix(col,uC[3],.6);
         float foam=deep+sin(T_*1.6+vn(s*.8)*7.)*.05; if(foam<.1) col=foam<.05?uC[4]:uC[2];
-        if(deep<.24&&mod(floor(s.x*16.)+floor(s.y*16.),2.)<.5&&foam>.1) discard;
+        if(deep<.24&&mod(floor(s.x*24.)+floor(s.y*24.),2.)<.5&&foam>.1) discard;
         gColor=vec4(col,0.); gInfo=vec4(.0,0.,0.,1.); }` });
     const geo = new T.PlaneGeometry(half * 2, half * 2); geo.rotateX(-Math.PI / 2); geo.translate(0, WATER_Y, 0); this.group.add(new T.Mesh(geo, mat));
     return mat;

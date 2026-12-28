@@ -18,6 +18,6 @@ export const map: MapSkin = {
     deep: [P.tuft(3, teal), P.tuft(4, violet, 6), P.pebbles(3, ['1b4244', '2e6660', '33496f']), P.tuft(7, ['1b4244', '4f8f80', '86bda6'], 10)],
     river: [P.lily(1), P.lily(2), P.pebbles(4, ['55504e', '3d2f30', '1b4244']), P.tuft(6, ['303a20', '4c5530', '9ba066'], 11)],
   },
-  ambient: { day: [1.18, 1.12, 1.02], night: [0.78, 0.86, 1.12] },
-  mood: { mountain: [1.42, 1.34, 1.14], deep: [0.86, 0.98, 1.12] }, haze: 0.3,
+  ambient: { day: [1.18, 1.12, 1.02], night: [0.86, 0.94, 1.18] },
+  mood: { mountain: [1.42, 1.34, 1.14], deep: [0.94, 1.04, 1.16] }, haze: 0.3,
 };

@@ -1,7 +1,7 @@
 import type { Vec2 } from '../core/math';
 import type { LaneId, Team } from '../core/types';
 
-export type CampTier = 'small' | 'medium' | 'large' | 'ancient';
+export type CampTier = 'small' | 'medium' | 'large' | 'ancient' | 'guardian';
 export interface CampDef { pos: Vec2; tier: CampTier; side: Team }
 export interface TowerDef { pos: Vec2; team: Team; lane: LaneId | 'base'; tier: 1 | 2 | 3 | 4 }
 export interface BarracksDef { pos: Vec2; team: Team; lane: LaneId; ranged: boolean }

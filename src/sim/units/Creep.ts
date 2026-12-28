@@ -65,8 +65,8 @@ export class LaneCreepBrain implements Controller {
 export class NeutralCreep extends Unit {
   readonly kind = 'neutral' as const;
   readonly home: Vec2;
-  constructor(game: Game, pos: Vec2, name: string, visual: string, base: BaseStats, readonly bounty: Bounty, readonly camp: CampDef) {
-    super(game, { team: Team.Neutral, pos, name, visual, base, radius: 28 });
+  constructor(game: Game, pos: Vec2, name: string, visual: string, base: BaseStats, readonly bounty: Bounty, readonly camp: CampDef, radius = 28) {
+    super(game, { team: Team.Neutral, pos, name, visual, base, radius });
     this.home = { ...pos };
     this.controller = new NeutralBrain(this, this.home, 850);
   }
@@ -99,33 +99,5 @@ export class NeutralBrain implements Controller {
     if (target) { if (u.order.type !== 'attack' || u.order.target !== target) u.issue({ type: 'attack', target }); }
     else if (away > 90) { this.returning = true; }
     else if (u.order.type !== 'idle') u.issue({ type: 'idle' });
-  }
-}
-
-/** The river boss. Grows with the clock and slams whoever crowds it. */
-export class Boss extends Unit {
-  readonly kind = 'boss' as const;
-  private slamIn = 8;
-  constructor(game: Game, pos: Vec2, readonly generation: number) {
-    const min = game.time / 60;
-    super(game, {
-      team: Team.Neutral, pos, name: 'Hollow Turtle', visual: 'boss', radius: 70,
-      base: { ...CREEP_BASE, maxHp: 6000 + 115 * min, armor: 15 + 0.2 * min, magicResist: 0.55, damageMin: 75 + 5 * min, damageMax: 85 + 5 * min, attackRange: 180, bat: 1.7, hpRegen: 20, moveSpeed: 270, dayVision: 1000, nightVision: 1000 },
-    });
-    this.controller = new NeutralBrain(this, { ...pos }, 500);
-  }
-  override update(dt: number): void {
-    super.update(dt);
-    if (!this.alive) return;
-    this.slamIn -= dt;
-    if (this.slamIn > 0 || this.game.time - this.lastDamagedAt > 2) return;
-    const near = this.game.unitsInRadius(this.pos, 380, (u) => u.team !== Team.Neutral && !u.isStructure && u.targetable);
-    if (!near.length) return;
-    this.slamIn = 9;
-    this.game.events.emit('fx', { name: 'boss.slam', pos: { ...this.pos }, radius: 380 });
-    for (const u of near) {
-      this.game.damage({ source: this, target: u, amount: 90 + (this.game.time / 60) * 4, type: 'magical', spell: true });
-      u.addModifier({ id: 'boss.slow', name: 'Bị giáng đòn', debuff: true, duration: 2.5, source: this, stats: { moveSpeedPct: -0.4, attackSpeed: -50 }, visual: 'slow' });
-    }
   }
 }

@@ -1,6 +1,10 @@
 /** The only colours in the game. Matte colours first, then the ones that shine on their own. */
-export const MATTE = ('0d0b10 1a1519 2a2126 3d2f30 55504e 807a70 aca491 f6ecd2 2b1d14 4a2f1c 6e4526 94623a b98a54 d8b47c eedcb0 5a4316 8a6a22 c0922f e6bf55 '
+const BASE = ('0d0b10 1a1519 2a2126 3d2f30 55504e 807a70 aca491 f6ecd2 2b1d14 4a2f1c 6e4526 94623a b98a54 d8b47c eedcb0 5a4316 8a6a22 c0922f e6bf55 '
   + '3d0f10 6e1a17 a32c1e cf4a2a ec7d3e 1c2216 303a20 4c5530 717a44 9ba066 0c1c20 10262a 1b4244 2e6660 4f8f80 86bda6 c0dfc8 11172b 1f2c4a 33496f 56759a 8ea9bd 2a1c33 4b3455 775a7c a98aa5').split(' ');
+/** Dark to light runs in the list above. A step halfway between neighbours makes shading smooth without new hues. */
+const RUNS = [8, 7, 4, 5, 5, 7, 5, 4], STEPS: string[] = [];
+RUNS.reduce((at, n) => { for (let i = at; i + 1 < at + n; i++) { const [a, b] = [BASE[i], BASE[i + 1]].map((h) => parseInt(h, 16)); STEPS.push([16, 8, 0].map((s) => ((((a >> s) & 255) + ((b >> s) & 255)) >> 1).toString(16).padStart(2, '0')).join('')); } return at + n; }, 0);
+export const MATTE = [...BASE, ...STEPS.filter((h) => !BASE.includes(h))];
 /** Drawn at full brightness and picked up by the glow pass. */
 export const GLOWS = 'ff9a3c ffe08a 5ff0d0 8fd0ff d59bff ff5a3c c8ff7a ffffff'.split(' ');
 export const PALETTE = [...MATTE, ...GLOWS];

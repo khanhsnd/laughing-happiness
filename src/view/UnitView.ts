@@ -4,8 +4,7 @@ import type { Rgb, StatusSkin, UnitSkin } from '../skins/types';
 import { Flag } from '../sim/core/types';
 import type { FxKit } from './fx/FxKit';
 import type { StackRenderer } from './stacks/StackRenderer';
-import type { StackData } from './stacks/VoxelModel';
-import { VOXEL } from './stacks/StackBatch';
+import type { PackedStack } from './stacks/PackedStack';
 import { UNIT } from './world/Terrain';
 
 /** Where in the attack clip the blow lands. */
@@ -21,7 +20,7 @@ export class UnitView {
   private clip = 'idle'; private clipAge = 0; private clipLength = 1; private clipUntil = -1;
   private time = Math.random() * 9; private flashLeft = 0; private lean = 0; private leanDir = 0;
   deadFor = -1; private shown: number;
-  readonly skin: UnitSkin; readonly data: StackData;
+  readonly skin: UnitSkin; readonly data: PackedStack;
   onScreen = false; seen = true;
   private readonly statusTime = new Map<string, number>();
 
@@ -29,7 +28,7 @@ export class UnitView {
     this.skin = skins.unit(unit.visual); this.data = r.library.get(this.skin.stack);
     this.x = this.px = this.cx = unit.pos.x / UNIT; this.z = this.pz = this.cz = unit.pos.y / UNIT; this.rot = unit.facing; this.shown = unit.hp / unit.stats.maxHp;
   }
-  get top(): number { return this.skin.barHeight ?? this.data.layers * VOXEL * (this.skin.scale ?? 1) * this.tall + (this.skin.hover ?? 0) + 0.25; }
+  get top(): number { return this.skin.barHeight ?? this.data.layers * this.data.voxel * (this.skin.scale ?? 1) * this.tall + (this.skin.hover ?? 0) + 0.25; }
   get tall(): number { const k = this.unit.kind; return k === 'hero' || k === 'creep' || k === 'neutral' ? STANDING : 1; }
   get radius(): number { return Math.max(0.42, this.unit.radius / UNIT); }
 

@@ -156,8 +156,8 @@ export class PlayerInput {
 /** Reads a place on the map as a request to the team. */
 export function planAt(match: Match, team: Team.Mountain | Team.Deep, p: Vec2, want: Plan['type']): Plan {
   const g = match.game, foe = (1 - team) as Team, near = (t: Team): Building | undefined => ([...g.towers, ...g.barracks, ...g.ancients] as Building[]).filter((b) => b.team === t && b.alive && dist(b.pos, p) < (want === 'gather' ? 700 : 9e9)).sort((a, b) => dist(a.pos, p) - dist(b.pos, p))[0];
-  const lane = LANES.reduce((a, b) => { const d = (l: typeof a) => { const line = g.map.lanes[l]; return dist(pointOn(line, shareOn(line, p)), p); }; return d(a) <= d(b) ? a : b; }), boss = g.lair.boss;
-  if (boss && (want === 'boss' || (want === 'gather' && dist(boss.pos, p) < 700))) return { type: 'boss', pos: { ...boss.pos } };
+  const lane = LANES.reduce((a, b) => { const d = (l: typeof a) => { const line = g.map.lanes[l]; return dist(pointOn(line, shareOn(line, p)), p); }; return d(a) <= d(b) ? a : b; }), boss = [...g.lair.bosses].sort((a, b) => dist(a.pos, p) - dist(b.pos, p))[0];
+  if (boss && (want === 'boss' || (want === 'gather' && dist(boss.pos, p) < 700))) return { type: 'boss', pos: { ...boss.pos }, boss };
   const theirs = near(foe), ours = near(team);
   if (theirs && (want === 'push' || want === 'gather')) { const target = ([...g.towers, ...g.barracks, ...g.ancients] as Building[]).filter((b) => b.team === foe && b.alive && b.vulnerable).sort((a, b) => dist(a.pos, p) - dist(b.pos, p) + ((a as unknown as { lane?: string }).lane === lane ? -4000 : 0) - ((b as unknown as { lane?: string }).lane === lane ? -4000 : 0))[0] ?? null; return { type: 'push', lane, target, pos: match.brains[team].front(lane).pos }; }
   if (ours && (want === 'defend' || want === 'gather')) return { type: 'defend', lane, pos: { ...ours.pos } };

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { Match } from '../src/sim/Match';
-import { heroesOf } from '../src/sim/heroes';
+import { lineup } from '../src/sim/heroes';
 
 it('bots agree on a target and reach it together', () => {
-  const m = new Match({ mountain: heroesOf(0), deep: heroesOf(1), seed: 11 }); let gathered = 0, seen = 0;
+  const m = new Match({ mountain: lineup(0), deep: lineup(1), seed: 11 }); let gathered = 0, seen = 0;
   const brain = m.brains[0], was = new Set<object>();
   while (m.game.winner === null && m.game.time < 900) {
     m.step(); const r = brain.raids.raid; if (!r) continue;

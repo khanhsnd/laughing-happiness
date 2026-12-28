@@ -3,11 +3,11 @@ import type { Vec2 } from '../sim/core/math';
 import { UNIT } from './world/Terrain';
 
 const PITCH = (45 * Math.PI) / 180, S = Math.sin(PITCH), C = Math.cos(PITCH);
-/** How much of the world fits on screen from top to bottom, widest first. */
-export const ZOOMS = [46, 38, 32, 26, 21, 17, 13, 10];
+/** Screen pixels per world unit on a picture 1080 pixels high, widest view first. */
+export const ZOOMS = [24, 29, 36, 48, 58, 72, 84, 96];
 export const DEFAULT_ZOOM = 3;
-/** At these sizes one voxel covers whole pixels, which is the sharpest a stack can look. */
-const CRISP = [16, 32, 48];
+/** At multiples of this a voxel of a hero covers whole pixels, which is the sharpest a stack can look. */
+const CRISP = 24;
 
 /** A tilted, flat camera that only ever rests on whole pixels, so nothing shimmers while it moves. */
 export class Camera {
@@ -20,7 +20,12 @@ export class Camera {
   constructor(private readonly limit: number, private readonly groundAt: (x: number, z: number) => number) {}
 
   /** Pixels per world unit. */
-  get ppu(): number { const want = Math.max(6, Math.round(this.height / ZOOMS[this.zoom])); return CRISP.find((c) => Math.abs(c - want) <= c * 0.14) ?? want; }
+  get ppu(): number {
+    const want = (i: number): number => (ZOOMS[i] * this.height) / 1080, mine = want(this.zoom), c = Math.max(1, Math.round(mine / CRISP)) * CRISP, off = Math.abs(mine - c);
+    const closest = ZOOMS.every((_, i) => i === this.zoom || Math.abs(want(i) - c) > off); return closest && off < c * 0.16 ? c : Math.max(8, Math.round(mine));
+  }
+  /** Thickness of outlines and bolts in pixels, so they keep their weight at any size. */
+  get stroke(): number { return Math.max(1, Math.round(this.ppu / 24)); }
   get spanX(): number { return this.width / this.ppu; }
   get spanZ(): number { return this.height / this.ppu / S; }
   /** World position the camera is centred on after pixel snapping. */

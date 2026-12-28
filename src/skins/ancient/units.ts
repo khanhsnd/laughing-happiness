@@ -9,6 +9,8 @@ export const units: Record<string, UnitSkin> = {
   'hero.stonefather': hero('stonefather'), 'hero.gravetusk': hero('gravetusk'), 'hero.emberwing': hero('emberwing', 1, { light: { color: [0.7, 0.32, 0.1], radius: 3.4, height: 1.4 } }),
   'hero.thornshot': hero('thornshot'), 'hero.rootcaller': hero('rootcaller'), 'hero.drowned-king': hero('drowned-king'), 'hero.eelfang': hero('eelfang'),
   'hero.stormhex': hero('stormhex'), 'hero.palemoon': hero('palemoon'), 'hero.shellmaiden': hero('shellmaiden'),
+  'hero.dawnblade': hero('dawnblade', 1, { light: { color: [0.6, 0.45, 0.18], radius: 3, height: 1.6 } }), 'hero.galewing': hero('galewing'), 'hero.warhowl': hero('warhowl'), 'hero.cinderforge': hero('cinderforge', 1, { light: { color: [0.6, 0.28, 0.1], radius: 3, height: 1.4 } }), 'hero.sunbell': hero('sunbell', 1, { light: { color: [0.55, 0.42, 0.18], radius: 3, height: 1.8 } }),
+  'hero.razorfin': hero('razorfin'), 'hero.inkweaver': hero('inkweaver'), 'hero.frostmaw': hero('frostmaw'), 'hero.bonehook': hero('bonehook', 1, { light: { color: [0.15, 0.5, 0.4], radius: 2.8, height: 1.2 } }), 'hero.tidesinger': hero('tidesinger'),
 
   'creep.mountain.melee': { stack: 'creeps/mountain-melee', tint: [232, 120, 48], wash: 0.34 }, 'creep.mountain.ranged': { stack: 'creeps/mountain-ranged', tint: [232, 120, 48], wash: 0.34 }, 'creep.mountain.siege': { stack: P.siege(false), barHeight: 2.4 },
   'creep.deep.melee': { stack: 'creeps/deep-melee', tint: [60, 190, 168], wash: 0.34 }, 'creep.deep.ranged': { stack: 'creeps/deep-ranged', tint: [60, 190, 168], wash: 0.34 }, 'creep.deep.siege': { stack: P.siege(true), barHeight: 2.4 },

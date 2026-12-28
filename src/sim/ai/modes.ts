@@ -200,7 +200,7 @@ export class FarmMode implements BotMode {
       const lure = 170 + n * 45 + (0.5 - f.share) * 300;
       spots.push({ pos: post, score: lure / (6 + dist(me.pos, post) / me.stats.moveSpeed) * (taken(post) ? (support ? 0.7 : 0.35) : 1) });
     }
-    const tiers: CampTier[] = me.level >= 11 ? ['small', 'medium', 'large', 'ancient'] : me.level >= 7 ? ['small', 'medium', 'large'] : ['small', 'medium'];
+    const tiers: CampTier[] = me.level >= 13 ? ['small', 'medium', 'large', 'ancient', 'guardian'] : me.level >= 11 ? ['small', 'medium', 'large', 'ancient'] : me.level >= 7 ? ['small', 'medium', 'large'] : ['small', 'medium'];
     const camp = g.jungle.nearestCamp(me.pos, me.team, tiers);
     if (camp && c.hp > 0.5) spots.push({ pos: camp.pos, score: 210 / (9 + dist(me.pos, camp.pos) / me.stats.moveSpeed) * (taken(camp.pos) ? 0.3 : 1) });
     const best = spots.sort((a, z) => z.score - a.score)[0];
@@ -261,7 +261,7 @@ export class BossMode implements BotMode {
   readonly id = 'boss';
   desire(c: BotContext, b: BotController): number { return b.brain.plan.type === 'boss' && c.hp > 0.35 ? 0.64 : 0; }
   run(c: BotContext, b: BotController): void {
-    const boss = c.game.lair.boss, plan = b.brain.plan; if (!boss || plan.type !== 'boss') return;
+    const plan = b.brain.plan; if (plan.type !== 'boss' || !plan.boss.alive) return; const boss = plan.boss;
     const ready = c.game.heroes.filter((h) => h.team === c.me.team && h.alive && dist(h.pos, boss.pos) < 1500).length;
     if (dist(c.me.pos, boss.pos) > 6500 && b.travel(boss.pos)) return;
     if (ready >= 4 || boss.hp < boss.stats.maxHp * 0.7) { c.attackingStructure = true; if (c.me.attacker.canTarget(boss)) b.attack(boss); else b.moveTo(boss.pos); }

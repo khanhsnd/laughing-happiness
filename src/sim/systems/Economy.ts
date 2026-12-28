@@ -1,6 +1,7 @@
 import type { Game } from '../Game';
 import { Hero, XP_TABLE } from '../units/Hero';
-import { Boss, LaneCreep, NeutralCreep } from '../units/Creep';
+import { Boss } from '../units/Boss';
+import { LaneCreep, NeutralCreep } from '../units/Creep';
 import { Barracks, Tower } from '../units/Building';
 import type { Unit } from '../units/Unit';
 import { LANE_NAMES, Team, TEAM_NAMES } from '../core/types';
@@ -33,7 +34,7 @@ export class Economy implements System {
       return;
     }
     const denied = killer !== null && killer.team === unit.team && unit instanceof LaneCreep;
-    const bounty = unit instanceof Boss ? { goldMin: 200, goldMax: 300, xp: 1500 } : unit.bounty;
+    const bounty = unit instanceof Boss ? unit.def.bounty : unit.bounty;
     this.shareXp(unit, bounty.xp * (denied ? 0.5 : 1));
     if (!(killer instanceof Hero)) return;
     if (denied) { killer.score.denies++; this.game.events.emit('deny', { unit, by: killer }); return; }

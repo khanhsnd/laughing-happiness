@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { Match } from '../src/sim/Match';
-import { heroesOf } from '../src/sim/heroes';
+import { lineup } from '../src/sim/heroes';
 
 it('the courier waits at its own perch, carries purchases out and flies home', () => {
-  const m = new Match({ mountain: heroesOf(0), deep: heroesOf(1), seed: 3, playerHero: 'thornshot', playerTeam: 0, allyDifficulty: 'hard', enemyDifficulty: 'hard' }), me = m.player!, c = me.courier, perch = { ...c.pos };
+  const m = new Match({ mountain: lineup(0), deep: lineup(1), seed: 3, playerHero: 'thornshot', playerTeam: 0, allyDifficulty: 'hard', enemyDifficulty: 'hard' }), me = m.player!, c = me.courier, perch = { ...c.pos };
   expect(new Set(m.game.heroesOf(0).map((h) => `${Math.round(h.courier.pos.x)},${Math.round(h.courier.pos.y)}`)).size).toBe(5);
   me.mover.teleport({ x: me.pos.x + 1800, y: me.pos.y - 1800 }); me.gold = 5000; for (let i = 0; i < 30; i++) m.step();
   expect(c.mover.moving).toBe(false); expect(me.inventory.buy(me.def.itemOrder[0])).toBe(true); expect(me.inventory.stash.length).toBe(1);

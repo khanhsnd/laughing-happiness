@@ -83,7 +83,7 @@ export class MatchView {
     const g = this.match.game, cam = this.camera, fx = this.fx; this.time += dt;
     fx.focus = { x: cam.x * UNIT, y: cam.z * UNIT };
     cam.width = this.pipeline.width; cam.height = this.pipeline.height; if (dt > 0) { cam.shakeX = (Math.random() - 0.5) * fx.shakeAmount; cam.shakeY = (Math.random() - 0.5) * fx.shakeAmount; } cam.update();
-    this.stacks.begin(); fx.update(dt); this.terrain.update(this.time);
+    this.stacks.begin(); fx.measure(this.camera.ppu, this.pipeline.width, this.pipeline.height); fx.update(dt); this.terrain.update(this.time);
     for (const { z, run } of this.zones.values()) if (run && this.near(z.pos, 900)) run(dt, z.age);
     const cover: { x: number; z: number }[] = [];
     for (const [id, v] of this.units) {
@@ -101,7 +101,7 @@ export class MatchView {
     // Nearest and brightest first, in case there are more lights than fit.
     fx.lights.sort((a, b) => weight(b, cam) - weight(a, cam));
     const v = g.vision, t = this.team as 0 | 1 | null, dead = this.match.player && !this.match.player.alive ? 1 : 0;
-    this.pipeline.render(this.scene, cam.three, { fog: t === null || v.revealAll ? null : v.fog[t], explored: t === null ? null : v.explored[t], night: g.night, time: this.time, lights: fx.lights, desaturate: dead * 0.75, ambientDay: this.skins.map.ambient.day, ambientNight: this.skins.map.ambient.night, moods: [this.skins.map.mood.mountain, this.skins.map.mood.deep], haze: this.skins.map.haze });
+    this.pipeline.render(this.scene, cam.three, { fog: t === null || v.revealAll ? null : v.fog[t], explored: t === null ? null : v.explored[t], night: g.night, time: this.time, lights: fx.lights, desaturate: dead * 0.75, ambientDay: this.skins.map.ambient.day, ambientNight: this.skins.map.ambient.night, moods: [this.skins.map.mood.mountain, this.skins.map.mood.deep], haze: this.skins.map.haze, flare: fx.flare, stroke: cam.stroke });
   }
 
   private drawShot(s: Shot, alpha: number, dt: number): void {

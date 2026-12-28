@@ -17,6 +17,6 @@ describe('a whole match between bots', () => {
   }, 180_000);
   it('plays out the same way from the same seed', () => { const a = match(5), b = match(5); run(a, 200); run(b, 200); expect(a.game.heroes.map((h) => [h.pos.x, h.gold, h.hp])).toEqual(b.game.heroes.map((h) => [h.pos.x, h.gold, h.hp])); }, 60_000);
   it('sends a wave down every lane for both sides', () => { const m = match(2); run(m, 32); for (const lane of LANES) for (const t of [0, 1]) expect(m.game.units.filter((u) => u.kind === 'creep' && u.team === t && (u as unknown as { lane: string }).lane === lane).length).toBeGreaterThanOrEqual(4); });
-  it('has five heroes a side, each with four skills and four talent tiers', () => { for (const t of [0, 1] as const) { expect(heroesOf(t)).toHaveLength(5); for (const h of heroesOf(t)) { expect(h.abilities).toHaveLength(4); expect(h.talents.map((x) => x.level).sort()).toEqual([10, 15, 20, 25]); } } });
+  it('has five heroes a side, each with four skills and four talent tiers', () => { for (const t of [0, 1] as const) { expect(heroesOf(t)).toHaveLength(10); for (const h of heroesOf(t)) { expect(h.abilities).toHaveLength(4); expect(h.talents.map((x) => x.level).sort()).toEqual([10, 15, 20, 25]); } } });
   it('leaves the hero of a human alone', () => { const m = match(1, 'stonefather'), p = { ...m.player!.pos }; run(m, 60); expect(m.player!.pos).toEqual(p); });
 });

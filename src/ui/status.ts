@@ -12,6 +12,8 @@ const PICTURES: Record<string, Picture> = {
   stun: ['star', '#ffe08a'], hex: ['frog', '#717a44'], root: ['roots', '#94623a'], seal: ['mask', '#a98aa5'], taunt: ['horn', '#cf4a2a'], caged: ['cage', '#8fd0ff'], cyclone: ['spiral', '#c0dfc8'], maim: ['boot', '#a32c1e'], corrode: ['armor', '#cf4a2a'],
   chill: ['snow', '#8fd0ff'], soaked: ['wave', '#56759a'], inked: ['eye', '#4b3455'], dust: ['dust', '#e6bf55'], 'boss.slow': ['hammer', '#2e6660'], reviving: ['heart', '#ffe08a'], groveheal: ['heart', '#9ba066'], ghost: ['ghost', '#c0dfc8'],
   'rune.arcane': ['orb', '#d59bff'], 'rune.fury': ['sword', '#ff5a3c'], 'rune.haste': ['boot', '#cf4a2a'], 'rune.renewal': ['flask', '#c8ff7a'], 'rune.shroud': ['ghost', '#d59bff'], kindledStacks: ['flame', '#ec7d3e'], charged: ['bolt', '#d59bff'],
+  grasped: ['tentacle', '#d59bff'], bleeding: ['drop', '#cf4a2a'], lured: ['note', '#ff7ab8'], asleep: ['note', '#d59bff'], frozen: ['snow', '#8fd0ff'], avatarWard: ['shield', '#cf4a2a'], venom: ['drop', '#c8ff7a'], gash: ['fangs', '#a32c1e'], bogged: ['drop', '#717a44'], scorched: ['flame', '#ff5a3c'], emberBurn: ['flame', '#ff9a3c'],
+  howled: ['horn', '#cf4a2a'], bloomed: ['heart', '#9ba066'], 'guardian.ember': ['flame', '#ff5a3c'], 'guardian.tide': ['drop', '#5ff0d0'],
   phase: ['boot', '#e6bf55'], shadowwalk: ['ghost', '#775a7c'], sanctum: ['shield', '#ffe08a'], salve: ['flask', '#9ba066'], clarity: ['flask', '#56759a'], berserk: ['axe', '#cf4a2a'], rage: ['fangs', '#a32c1e'], shieldwall: ['shield', '#8fd0ff'],
 };
 const CONTROL: readonly (readonly [flag: number, text: string, picture: Picture])[] = [
