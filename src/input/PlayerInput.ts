@@ -111,18 +111,18 @@ export class PlayerInput {
   // ---- keys
   private key(e: KeyboardEvent): void {
     if (e.code === KEYS.freeze) { e.preventDefault(); if (!e.repeat) this.host.toggleFreeze(); return; }
-    if (this.host.frozen) { if (!e.ctrlKey && !e.metaKey) e.preventDefault(); if (!e.repeat && (e.code === KEYS.back || e.code === KEYS.pause)) this.host.toggleFreeze(); return; }
+    if (this.host.frozen) { if (!e.ctrlKey && !e.metaKey) e.preventDefault(); if (!e.repeat && e.code === KEYS.back) this.host.toggleFreeze(); return; }
     if (e.target instanceof HTMLInputElement) { if (e.code === KEYS.back) e.target.blur(); return; }
     if (['Tab', 'Space', 'F1', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.metaKey) return;
     const fresh = !e.repeat; this.held.add(e.code);
     if (e.code === KEYS.scores) { this.host.toggleScores(true); return; }
     if (!fresh) return;
     if (e.code === KEYS.back) { if (this.aim) this.cancel(); else this.host.back(); return; }
-    if (e.code === KEYS.pause) { this.host.togglePause(); return; } if (e.code === KEYS.help) { this.host.toggleHelp(); return; }
+    if (e.code === KEYS.help) { this.host.toggleHelp(); return; }
     const me = this.me, skill = (KEYS.skills as readonly string[]).indexOf(e.code), item = Math.max((KEYS.items as readonly string[]).indexOf(e.code), (KEYS.altItems as readonly string[]).indexOf(e.code));
     if (skill >= 0 && e.ctrlKey) { e.preventDefault(); if (me.upgrade(skill)) this.host.sound('skillUp'); return; }
     if (e.ctrlKey) return;
-    if (e.code === KEYS.shop) { this.host.toggleShop(); return; } if (e.code === KEYS.talents) { this.host.toggleTalents(); return; }
+    if (e.code === KEYS.shop || e.code === KEYS.altShop) { this.host.toggleShop(); return; } if (e.code === KEYS.talents) { this.host.toggleTalents(); return; }
     if (e.code === KEYS.follow) { this.following = !this.following; this.host.say(this.following ? 'Góc nhìn đi theo tướng' : 'Góc nhìn tự do'); return; }
     if (this.host.blocked) return;
     if (skill >= 0) { this.begin(me.abilities[skill], e.altKey); return; }
