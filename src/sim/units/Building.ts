@@ -33,10 +33,12 @@ export abstract class Building extends Unit {
   get protectedNow(): boolean {
     return this.backdoorSafe && !this.game.unitsInRadius(this.pos, 1100, (u) => u.kind === 'creep' && u.team !== this.team).length;
   }
-  override scaleIncoming(amount: number, source: Unit | null): number { return this.protectedNow && source?.team !== this.team ? amount * 0.35 : amount; }
+  /** Old walls crumble: from 23 minutes on, every building takes more damage each minute, so long matches come to a head. */
+  get erosion(): number { return 1 + Math.max(0, this.game.time / 60 - 23) * 0.13; }
+  override scaleIncoming(amount: number, source: Unit | null): number { return this.protectedNow && source?.team !== this.team ? amount * 0.35 : amount * this.erosion; }
   override update(dt: number): void {
     super.update(dt);
-    if (this.alive && this.protectedNow && this.game.time - this.lastDamagedAt > 4) this.hp = Math.min(this.stats.maxHp, this.hp + 60 * dt);
+    if (this.alive && this.protectedNow && this.game.time - this.lastDamagedAt > 4) this.hp = Math.min(this.stats.maxHp, this.hp + (60 / this.erosion ** 2) * dt);
   }
   protected override onDeath(killer: Unit | null): void {
     this.game.nav.unblock(this.cells);

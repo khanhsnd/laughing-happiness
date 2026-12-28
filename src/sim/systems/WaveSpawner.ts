@@ -40,10 +40,10 @@ export class WaveSpawner implements System {
   }
 
   private profile(role: CreepRole, superior: boolean, mega: boolean): { base: BaseStats; bounty: Bounty } {
-    const up = Math.floor(this.game.time / 450), k = mega ? 1.35 : 1;
+    const up = Math.floor(this.game.time / 450), k = (mega ? 1.35 : 1) * (1 + Math.max(0, this.game.time / 60 - 23) * 0.045);
     if (role === 'melee') {
       const dmg = (superior ? 40 : 21) + up * (superior ? 2 : 1);
-      return { base: { ...CREEP_BASE, maxHp: ((superior ? 700 : 550) + up * (superior ? 19 : 14)) * k, armor: superior ? 3 : 2, damageMin: (dmg - 2) * k, damageMax: (dmg + 2) * k }, bounty: { goldMin: 34 + up, goldMax: 39 + up, xp: superior ? 40 : 57 } };
+      return { base: { ...CREEP_BASE, maxHp: ((superior ? 700 : 550) + up * (superior ? 19 : 14)) * k, armor: superior ? 3 : 2, damageMin: (dmg - 2) * k, damageMax: (dmg + 2) * k }, bounty: { goldMin: 38 + up * 2, goldMax: 44 + up * 2, xp: superior ? 40 : 57 } };
     }
     if (role === 'ranged') {
       const dmg = (superior ? 44 : 24) + up * (superior ? 3 : 2);

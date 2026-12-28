@@ -92,7 +92,7 @@ export class TeamBrain implements System {
 
     if (this.plan.type === 'push') {
       const age = t - this.since;
-      if ((edge < 0.85 && numbers <= 0) || alive.length < 3 || healthy < 3 || age > 110) { this.regroupUntil = t + (t > 1900 ? 20 : 45); this.setPlan({ type: 'farm' }); return; }
+      if ((edge < 0.85 && numbers <= 0) || alive.length < 3 || healthy < 3 || age > (t > 1500 ? 170 : 110)) { this.regroupUntil = t + (t > 1500 ? 15 : 45); this.setPlan({ type: 'farm' }); return; }
       return this.setPlan(this.pushPlan(numbers));
     }
     if (this.plan.type === 'boss') {
@@ -105,7 +105,7 @@ export class TeamBrain implements System {
     const wonFight = numbers >= 2 && healthy >= 3;
     if (g.lair.boss && t > 1080 && healthy >= 4 && (wonFight || (numbers >= 0 && edge > 1.1)) && t > this.regroupUntil) return this.setPlan({ type: 'boss', pos: g.lair.boss.pos });
     if (wonFight) return this.setPlan(this.pushPlan(numbers));
-    const late = Math.min(0.35, Math.max(0, (t - 1500) / 3000));
+    const late = Math.min(0.4, Math.max(0, (t - 1260) / 2000));
     if (t > this.regroupUntil && healthy >= 4 && edge > 1.18 - late && t > 780) return this.setPlan(this.pushPlan(numbers));
     this.setPlan({ type: 'farm' });
   }

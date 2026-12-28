@@ -19,7 +19,7 @@ for (let seed = first; seed < first + n; seed++) {
     m.step();
     if (g.time > next) {
       const s = (t: Team) => g.heroesOf(t).reduce((x, h) => x + h.netWorth, 0), k = (t: Team) => g.heroesOf(t).reduce((x, h) => x + h.score.kills, 0);
-      nw.push(`${next / 60}m ${(s(0) / 1000).toFixed(1)}k/${(s(1) / 1000).toFixed(1)}k k${k(0)}-${k(1)} L${Math.max(...g.heroes.map((h) => h.level))}`); next += 300;
+      nw.push(`${next / 60}m ${(s(0) / 1000).toFixed(1)}k/${(s(1) / 1000).toFixed(1)}k k${k(0)}-${k(1)} L${Math.max(...g.heroes.map((h) => h.level))} lh${Math.max(...g.heroes.map((h) => h.score.lastHits))}`); next += 300;
     }
     if (verbose && Math.floor(g.time * 30) % 60 === 0) for (const h of g.heroes) { const id = (h.controller as unknown as { mode?: { id: string } })?.mode?.id ?? '-'; modes[id] = (modes[id] ?? 0) + 1; }
   }

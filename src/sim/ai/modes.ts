@@ -217,7 +217,7 @@ export class PushMode implements BotMode {
     if (b.brain.plan.type === 'push') return c.hp > 0.4 ? 0.58 : 0.2;
     // Alone at an exposed building with creeps in front: take the free damage.
     const t = this.free(c);
-    return t ? 0.45 : 0;
+    return t && c.game.time > 420 ? 0.45 : 0;
   }
   private free(c: BotContext): Unit | null {
     if (c.enemies.length > c.allies.length || c.hp < 0.45) return null;

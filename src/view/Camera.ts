@@ -10,7 +10,7 @@ export class Camera {
   readonly three = new T.OrthographicCamera();
   /** Centre of the view, in world units. */
   x = 0; z = 0;
-  zoom = 2;
+  zoom = 1;
   width = 640; height = 360;
   shakeX = 0; shakeY = 0;
   constructor(private readonly limit: number, private readonly groundAt: (x: number, z: number) => number) {}

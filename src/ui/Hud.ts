@@ -1,0 +1,110 @@
+import type { Match } from '../sim/Match';
+import type { Hero } from '../sim/units/Hero';
+import type { Unit } from '../sim/units/Unit';
+import type { Ability } from '../sim/abilities/Ability';
+import { MAX_LEVEL, XP_TABLE } from '../sim/units/Hero';
+import { ITEMS } from '../sim/items/catalog';
+import { totalCost, type Item } from '../sim/items/Item';
+import { Team } from '../sim/core/types';
+import type { Plan } from '../sim/ai/TeamBrain';
+import type { MatchView } from '../view/MatchView';
+import type { StackLibrary } from '../view/stacks/StackLibrary';
+import type { SkinRegistry } from '../skins/SkinRegistry';
+import { KEYS, label } from '../input/bindings';
+import { abilityText, clock, esc, itemText } from './describe';
+import { cssVar, flag, h, pic, text } from './dom';
+import { icon } from './icons';
+import { Minimap } from './Minimap';
+import { paintStack } from './portrait';
+import { ShopPanel } from './ShopPanel';
+import { Tooltip } from './Tooltip';
+
+export interface HudHost { cast(a: Ability, self: boolean): void; waystone(): void; plan(p: Plan['type']): void; sound(n: string): void; menu(): void; watch(u: Unit): void }
+const face = (skins: SkinRegistry, lib: StackLibrary, visual: string, w: number, ht: number): HTMLCanvasElement => { const c = h('canvas.face', { width: w, height: ht }), s = lib.get(skins.unit(visual).stack); paintStack(c, s, { rot: Math.PI / 2 - 0.35, scale: (w / 40) * (30 / Math.max(26, s.layers * 0.5 + 8)), dy: ht * 0.42 }); return c; };
+
+interface Slot { el: HTMLButtonElement; img: HTMLImageElement; cd: HTMLElement; num: HTMLElement; mana: HTMLElement }
+const slot = (cls: string, key: string): Slot => { const img = h('img', { alt: '', draggable: false }), cd = h('div.cd'), num = h('b.num'), mana = h('small.mana'), el = h(`button.${cls}` as 'button', {}, img, cd, num, h('kbd', {}, key), mana); return { el, img, cd, num, mana }; };
+
+/** Everything around the battlefield. Reads the match; acts only through its host. */
+export class Hud {
+  readonly el = h('div.hud'); readonly shop: ShopPanel; readonly map: Minimap; private readonly tip: Tooltip;
+  private readonly me: Hero; private readonly top: { h: Hero; el: HTMLElement; hp: HTMLElement; dead: HTMLElement }[] = [];
+  private readonly time = h('b.time'); private readonly sun = h('span.sun'); private readonly kills = [h('b'), h('b')]; private readonly feed = h('div.feed', { 'aria-live': 'polite' }); private readonly shout = h('div.shout', { 'aria-live': 'polite' }); private readonly toast = h('div.toast', { 'aria-live': 'polite' });
+  private readonly hp = h('div.bar.hp', {}, h('i'), h('span')); private readonly mp = h('div.bar.mp', {}, h('i'), h('span')); private readonly xp = h('div.xp', {}, h('i')); private readonly level = h('b.level'); private readonly nums = h('div.stats'); private readonly buffs = h('div.buffs');
+  private readonly skills: (Slot & { up: HTMLButtonElement; pips: HTMLElement })[] = []; private readonly items: Slot[] = []; private readonly stone = slot('slot.stone', 'T'); private readonly goldEl = h('b.gold'); private readonly score = h('span.kda'); private readonly stash = h('div.stash'); private readonly goal = h('button.goal'); private readonly talentBtn = h('button.talent', {}, 'Talents ', h('kbd', {}, 'U')); private readonly talents = h('div.talents.panel'); private readonly attr = h('button.up.attr', {}, '+2 all'); private readonly points = h('div.points');
+  private readonly death = h('div.death'); private readonly board = h('div.board.panel'); private readonly target = h('div.target'); private readonly planEl = h('span.plan');
+  private slow = 0; private t = 0; private pinned: string | null = null; private dragged = -1; private toastFor = 0; private boardOn = false;
+
+  constructor(private readonly match: Match, private readonly view: MatchView, private readonly skins: SkinRegistry, private readonly lib: StackLibrary, private readonly host: HudHost) {
+    this.me = match.player!; this.tip = new Tooltip(this.el); this.map = new Minimap(view, skins.map);
+    this.shop = new ShopPanel(this.me, this.tip, { say: (t) => this.say(t), sound: (n) => host.sound(n), pin: (id) => this.pin(id) });
+    this.build(); this.listen(); this.pin(this.me.def.itemOrder[0], true);
+  }
+  private build(): void {
+    const g = this.match.game, me = this.me, side = (t: Team) => h(`div.side.${t === Team.Mountain ? 'mountain' : 'deep'}` as 'div', {}, ...g.heroesOf(t).map((x) => { const hp = h('i'), dead = h('b'), el = h('button.who', { onclick: () => this.host.watch(x) }, face(this.skins, this.lib, x.visual, 40, 30), dead, h('div.life', {}, hp)); flag(el, 'me', x === me); this.top.push({ h: x, el, hp, dead }); this.tip.on(el, () => `<h4>${x.name}</h4><small>${esc(x.def.title)}</small><p>Level ${x.level}<br>${x.score.kills} / ${x.score.deaths} / ${x.score.assists}</p>`); return el; }));
+    this.el.append(h('header.top', {}, side(Team.Mountain), h('div.clock', {}, h('div.tally.mountain', {}, this.kills[0]), h('div', {}, this.time, this.sun), h('div.tally.deep', {}, this.kills[1])), side(Team.Deep)));
+    this.el.append(h('div.corner', {}, h('button', { onclick: () => this.host.menu() }, 'Menu'), h('button', { onclick: () => this.scores(!this.boardOn) }, 'Scores ', h('kbd', {}, 'Tab'))), this.feed, this.shout, this.toast, this.target);
+    // left: the map and the orders the team listens to
+    const order = (n: string, p: Plan['type'], why: string) => { const b = h('button', { onclick: () => this.host.plan(p) }, n); this.tip.on(b, () => `<h4>${n}</h4><p>${why}</p>`); return b; };
+    this.el.append(h('div.left', {}, h('div.orders', {}, order('Group', 'gather', 'Your team comes to where you are.'), order('Push', 'push', 'Your team attacks the lane closest to you.'), order('Defend', 'defend', 'Your team protects your building closest to you.'), order('Turtle', 'boss', 'Your team fights the Hollow Turtle, if it is alive.')), h('div.planline', {}, 'Team is ', this.planEl), this.map.el));
+    // middle: the hero
+    const pf = face(this.skins, this.lib, me.visual, 84, 84), you = h('div.you', {}, pf, this.level, this.xp); this.tip.on(you, () => { const s = me.stats, a = me.def.attributes; return `<h4>${me.name}</h4><small>${esc(me.def.title)} · Level ${me.level}</small><p>${Math.floor(s.str)} Strength${a.primary === 'str' ? ' (main)' : ''}<br>${Math.floor(s.agi)} Agility${a.primary === 'agi' ? ' (main)' : ''}<br>${Math.floor(s.int)} Intelligence${a.primary === 'int' ? ' (main)' : ''}</p><p>${Math.round(s.magicResist * 100)}% magic resistance<br>${Math.round(s.spellAmp * 100)}% spell damage<br>${s.attackInterval.toFixed(2)}s between attacks</p><p>${me.level < MAX_LEVEL ? `${Math.floor(me.xp)} / ${XP_TABLE[me.level]} experience` : 'Highest level'}</p>`; });
+    const sk = h('div.skills'); me.abilities.forEach((a, i) => { const s = slot('slot.skill', label(KEYS.skills[i])), up = h('button.up', { onclick: () => { if (me.upgrade(i)) this.host.sound('confirm'); }, 'aria-label': `Learn ${a.def.name}` }, '+'), pips = h('div.pips', {}, ...Array.from({ length: a.maxLevel }, () => h('i'))); s.img.src = icon(a.def.icon.glyph, a.def.icon.color); s.el.setAttribute('aria-label', a.def.name); s.el.onclick = (e) => this.host.cast(a, e.altKey); this.tip.on(s.el, () => abilityText(a, label(KEYS.skills[i]))); flag(s.el, 'passive', a.isPassive); this.skills.push({ ...s, up, pips }); sk.append(h('div.skillbox', {}, up, s.el, pips)); });
+    this.attr.onclick = () => { if (me.upgradeAttributes()) this.host.sound('confirm'); }; this.talentBtn.onclick = () => this.toggleTalents();
+    const inv = h('div.items'); KEYS.items.forEach((k, i) => { const s = slot('slot.item', label(k)); s.el.draggable = true; s.el.onclick = (e) => { const it = me.inventory.slots[i]; if (it?.ability) this.host.cast(it.ability, e.altKey); }; s.el.oncontextmenu = (e) => { e.preventDefault(); this.sell(i); }; s.el.ondragstart = () => (this.dragged = i); s.el.ondragover = (e) => e.preventDefault(); s.el.ondrop = (e) => { e.preventDefault(); if (this.dragged >= 0) me.inventory.swap(this.dragged, i); this.dragged = -1; }; this.tip.on(s.el, () => { const it = me.inventory.slots[i]; return it ? this.itemTip(it) : ''; }); this.items.push(s); inv.append(s.el); });
+    this.stone.img.src = icon('scroll', '#8ea9bd'); this.stone.el.onclick = () => this.host.waystone(); this.tip.on(this.stone.el, () => itemText(ITEMS.waystone, 100, me.inventory.waystone)); this.goal.onclick = () => { if (this.pinned) this.shop.buy(this.pinned); }; this.tip.on(this.goal, () => (this.pinned ? `<h4>Saving for ${ITEMS[this.pinned].name}</h4><p>Click to buy it, or its next part.</p>` : ''));
+    this.el.append(h('footer.console', {}, you, h('div.mid', {}, this.buffs, h('div.learn', {}, this.points, this.attr, this.talentBtn), sk, this.hp, this.mp), h('div.side-stats', {}, this.nums), h('div.bag', {}, inv, this.stone.el)));
+    this.el.append(h('div.right', {}, this.stash, this.score, h('div.purse', {}, this.goal, h('button.shopbtn', { onclick: () => this.shop.toggle() }, this.goldEl, h('span', {}, 'Shop ', h('kbd', {}, 'F'))))), this.shop.el, this.talents, this.death, this.board);
+    this.buildTalents();
+  }
+  private itemTip(it: Item): string { return itemText(it.def, totalCost(it.def.id), it.ability) + (it.def.cost || it.def.recipe ? `<small>Right-click to sell for ${Math.round(it.worth / 2)} at your fountain</small>` : ''); }
+  private sell(i: number): void { const it = this.me.inventory.slots[i]; if (!it) return; if (!this.me.inFountain) { this.say('Return to your fountain to sell'); return; } this.me.inventory.sell(it); this.host.sound('coin'); }
+  private pin(id: string, quiet = false): void { this.pinned = id; if (!quiet) this.say(`Saving for ${ITEMS[id].name}`); }
+  private buildTalents(): void { this.talents.replaceChildren(h('h3', {}, 'Talents'), h('p.hint', {}, 'Pick one of two at levels 10, 15, 20 and 25. Each costs a skill point.'), ...[...this.me.def.talents].reverse().map((t) => h('div.tier', {}, this.pickBtn(t.level, 0, t.options[0].text), h('b', {}, String(t.level)), this.pickBtn(t.level, 1, t.options[1].text)))); }
+  private pickBtn(level: number, o: 0 | 1, s: string): HTMLElement { return h('button', { onclick: () => { if (this.me.pickTalent(level, o)) this.host.sound('confirm'); this.refreshTalents(); }, 'data-l': level, 'data-o': o }, s); }
+  private refreshTalents(): void { for (const b of this.talents.querySelectorAll<HTMLButtonElement>('button')) { const l = Number(b.dataset.l), got = this.me.talents.get(l); flag(b, 'got', got === Number(b.dataset.o)); b.disabled = !this.me.canPickTalent(l) && got === undefined ? true : got !== undefined; } }
+  toggleTalents(): void { this.refreshTalents(); this.talents.classList.toggle('on'); }
+  scores(on: boolean): void { this.boardOn = on; flag(this.board, 'on', on); if (on) this.board.replaceChildren(this.table()); }
+  /** Closes the topmost open panel. */
+  back(): boolean { if (this.shop.open) this.shop.toggle(false); else if (this.talents.classList.contains('on')) this.talents.classList.remove('on'); else if (this.boardOn) this.scores(false); else return false; return true; }
+  say(t: string): void { text(this.toast, t); this.toastFor = 2.2; flag(this.toast, 'on', true); }
+  announce(t: string, tone: string): void { const e = h(`div.${tone}` as 'div', {}, t); this.shout.append(e); while (this.shout.children.length > 3) this.shout.firstChild!.remove(); setTimeout(() => e.remove(), 4200); }
+
+  table(): HTMLElement {
+    const g = this.match.game, all = [0, 1].map((t) => h(`table.${t ? 'deep' : 'mountain'}` as 'table', {}, h('thead', { html: `<tr><th>${t ? 'The Deep' : 'The Mountain'}</th><th>Lvl</th><th>K</th><th>D</th><th>A</th><th>LH / DN</th><th>Net worth</th><th>Damage</th><th>Items</th></tr>` }), h('tbody', {}, ...g.heroesOf(t).map((x) => { const s = x.score, seen = this.me.team === t || g.winner !== null, r = h('tr', {}, h('td', {}, x.name), ...[x.level, s.kills, s.deaths, s.assists, `${s.lastHits} / ${s.denies}`, seen ? x.netWorth : '?', Math.round(s.heroDamage)].map((v) => h('td', {}, String(v))), h('td.gear', {}, ...x.inventory.slots.filter((i): i is Item => !!i).map((i) => h('img', { src: icon(i.def.icon.glyph, i.def.icon.color), alt: i.def.name, title: i.def.name })))); flag(r, 'me', x === this.me); return r; })))); return h('div', {}, ...all);
+  }
+  private listen(): void {
+    const ev = this.match.game.events, me = this.me, name = (u: Unit | null) => (u ? (u === me ? 'You' : u.kind === 'hero' ? u.name : u.isStructure ? 'a tower' : u.kind === 'boss' ? 'the Hollow Turtle' : 'creeps') : 'the wild');
+    ev.on('heroKilled', ({ victim, killer, gold, firstBlood, streakEnded }) => {
+      const row = h('div.kill', {}, h('b', { style: `color:${killer?.team === Team.Mountain ? '#ff9a3c' : killer?.team === Team.Deep ? '#5ff0d0' : '#b98a54'}` }, name(killer)), h('img', { src: icon('sword', '#aca491', false), alt: 'killed' }), h('b', { style: `color:${victim.team === Team.Mountain ? '#ff9a3c' : '#5ff0d0'}` }, victim === me ? 'you' : victim.name), h('span.gold', {}, gold ? `+${Math.round(gold)}` : '')); this.feed.append(row); while (this.feed.children.length > 5) this.feed.firstChild!.remove(); setTimeout(() => row.remove(), 7000);
+      if (firstBlood) this.announce(`First blood: ${name(killer)} killed ${victim === me ? 'you' : victim.name}`, 'epic'); else if (streakEnded >= 3) this.announce(`${name(killer)} ended a streak of ${streakEnded}`, 'neutral'); const k = killer as Hero | null; if (killer?.kind === 'hero' && k && k.score.streak >= 3) this.announce(`${name(killer)} ${killer === me ? 'have' : 'has'} ${k.score.streak} kills without dying`, killer.team === me.team ? 'good' : 'bad');
+    });
+    ev.on('announce', ({ text: t, team, tone }) => this.announce(t, team === undefined || tone === 'epic' || tone === 'neutral' ? tone : team === me.team ? 'good' : 'bad')); ev.on('buildingDestroyed', ({ unit }) => this.announce(`${unit.team === me.team ? 'Your' : 'Enemy'} ${unit.name.toLowerCase()} has fallen`, unit.team === me.team ? 'bad' : 'good')); ev.on('levelUp', ({ hero }) => { if (hero === me && [10, 15, 20, 25].includes(hero.level)) this.announce('A talent is ready. Press U', 'good'); });
+  }
+
+  private cool(s: Slot, a: Ability | null, usable: boolean): void { const left = a?.cooldownLeft ?? 0, share = a && a.cooldownTotal > 0 ? left / a.cooldownTotal : 0; cssVar(s.cd, '--k', String(Math.ceil(share * 8) / 8)); text(s.num, left > 0 ? (left < 1 ? left.toFixed(1) : Math.ceil(left)) : ''); flag(s.el, 'dry', !!a && !usable && a.level > 0 && left <= 0); }
+  update(dt: number): void {
+    this.t += dt; this.slow -= dt; const me = this.me, g = this.match.game, s = me.stats, inv = me.inventory; this.map.draw(dt); this.tip.update(this.t); if (this.toastFor > 0 && (this.toastFor -= dt) <= 0) flag(this.toast, 'on', false);
+    const bar = (e: HTMLElement, v: number, max: number, regen: number) => { cssVar(e.firstChild as HTMLElement, '--v', (max ? Math.max(0, v / max) : 0).toFixed(3)); text(e.lastChild as HTMLElement, `${Math.max(0, Math.ceil(v))} / ${Math.round(max)}   +${regen.toFixed(1)}`); }; bar(this.hp, me.hp, s.maxHp, s.hpRegen); cssVar(this.hp, '--n', String(s.maxHp / 250)); bar(this.mp, me.mana, s.maxMana, s.manaRegen);
+    me.abilities.forEach((a, i) => { const k = this.skills[i]; this.cool(k, a, me.mana >= a.manaCost && me.alive); flag(k.el, 'raw', a.level === 0); text(k.mana, a.level && a.manaCost ? a.manaCost : ''); flag(k.up, 'on', me.canUpgrade(i)); flag(k.el, 'toggled', a.toggled); });
+    inv.slots.forEach((it, i) => { const k = this.items[i]; if (it) pic(k.img, icon(it.def.icon.glyph, it.def.icon.color)); flag(k.el, 'empty', !it); this.cool(k, it?.ability ?? null, !it?.ability || it.ability.ready()); text(k.mana, it && it.charges > 0 ? it.charges : ''); flag(k.el, 'use', !!it?.ability); }); this.cool(this.stone, inv.waystone, inv.scrolls > 0); text(this.stone.mana, inv.scrolls);
+    if (this.slow > 0) return; this.slow = 0.2;
+    text(this.time, clock(g.time)); flag(this.sun, 'night', !g.isDay); for (const t of [0, 1] as const) text(this.kills[t], g.heroesOf(t).reduce((n, x) => n + x.score.kills, 0));
+    for (const o of this.top) { flag(o.el, 'dead', !o.h.alive); text(o.dead, o.h.alive ? '' : Math.ceil(o.h.respawnIn)); cssVar(o.hp, '--v', o.h.team === me.team ? (o.h.hp / o.h.stats.maxHp).toFixed(2) : o.h.alive ? '1' : '0'); }
+    text(this.level, me.level); cssVar(this.xp.firstChild as HTMLElement, '--v', me.level >= MAX_LEVEL ? '1' : ((me.xp - XP_TABLE[me.level - 1]) / (XP_TABLE[me.level] - XP_TABLE[me.level - 1])).toFixed(3));
+    const stat = `<i>Damage</i><b>${Math.round((s.damageMin + s.damageMax) / 2)}</b><i>Armor</i><b>${s.armor.toFixed(1)}</b><i>Speed</i><b>${Math.round(s.moveSpeed)}</b><i>Attack speed</i><b>${Math.round(s.attackSpeed)}</b>`; if (this.nums.innerHTML !== stat) this.nums.innerHTML = stat;
+    me.abilities.forEach((a, i) => [...this.skills[i].pips.children].forEach((p, j) => flag(p as HTMLElement, 'on', j < a.level))); flag(this.attr, 'on', me.abilityPoints > 0 && me.level >= 10 && me.attributeLevels < 7); const tal = me.def.talents.some((t) => me.canPickTalent(t.level)); flag(this.talentBtn, 'glow', tal); text(this.points, me.abilityPoints > 0 && (tal || me.abilities.some((_a, i) => me.canUpgrade(i))) ? `${me.abilityPoints} skill point${me.abilityPoints > 1 ? 's' : ''} to spend` : ''); if (this.talents.classList.contains('on')) this.refreshTalents();
+    this.drawBuffs(); text(this.goldEl, Math.floor(me.gold)); text(this.score, `${me.score.kills} / ${me.score.deaths} / ${me.score.assists}   ${me.score.lastHits} last hits, ${me.score.denies} denied`);
+    const st = inv.stash.length ? `<span>${me.courier.alive ? (me.courier.carrying ? 'Courier on its way' : 'In your stash') : `Courier back in ${Math.ceil(me.courier.deadFor)}s`}</span>${inv.stash.map((i) => `<img src="${icon(i.def.icon.glyph, i.def.icon.color)}" alt="${esc(i.def.name)}">`).join('')}` : ''; if (this.stash.innerHTML !== st && this.stash.dataset.k !== st) { this.stash.innerHTML = st; this.stash.dataset.k = st; }
+    if (this.pinned && inv.owns(this.pinned)) this.pinned = me.def.itemOrder.find((id) => !inv.owns(id) && !inv.all().some((i) => i.def.recipe?.parts.includes(id))) ?? null; const need = this.pinned ? inv.quote(this.pinned).cost : 0; const gk = this.pinned ? `<img src="${icon(ITEMS[this.pinned].icon.glyph, ITEMS[this.pinned].icon.color)}" alt=""><span>${ITEMS[this.pinned].name}<br><em>${me.gold >= need ? 'Ready to buy' : `${Math.ceil(need - me.gold)} to go`}</em></span>` : ''; if (this.goal.dataset.k !== gk) { this.goal.innerHTML = gk; this.goal.dataset.k = gk; } flag(this.goal, 'ready', me.gold >= need && !!this.pinned);
+    this.shop.update(); if (this.boardOn) this.board.replaceChildren(this.table());
+    const p = this.match.brains[me.team as 0 | 1].plan; text(this.planEl, { lane: 'laning', farm: 'gathering gold', push: `pushing ${'lane' in p ? { top: 'the top lane', mid: 'the middle', bot: 'the bottom lane' }[p.lane] : ''}`, defend: 'defending', boss: 'fighting the Turtle', gather: 'grouping up' }[p.type]);
+    flag(this.death, 'on', !me.alive); if (!me.alive) { const k = `${Math.ceil(me.respawnIn)}|${me.gold >= me.buybackCost && me.buybackIn <= 0}`; if (this.death.dataset.k !== k) { this.death.dataset.k = k; const can = k.endsWith('true'); this.death.replaceChildren(h('b', {}, `Back in ${Math.ceil(me.respawnIn)}`), h('button', { disabled: !can, onclick: () => { if (me.buyback()) this.host.watch(me); } }, me.buybackIn > 0 ? `Buyback ready in ${Math.ceil(me.buybackIn)}s` : `Buy back for ${me.buybackCost} gold`)); } }
+    this.drawTarget();
+  }
+  private drawBuffs(): void { const k = this.me.modifiers.filter((m) => m.spec.name && m.duration !== Infinity).slice(0, 10).map((m) => `<span class="${m.isDebuff ? 'bad' : 'good'}">${esc(m.spec.name!)}${m.stacks > 1 ? ` ×${m.stacks}` : ''} <b>${Math.ceil(m.remaining)}</b></span>`).join(''); if (this.buffs.innerHTML !== k) this.buffs.innerHTML = k; }
+  private drawTarget(): void {
+    const u = this.view.selected ?? this.view.hovered, on = !!u && u !== this.me && u.alive && this.view.canSee(u); flag(this.target, 'on', on); if (this.view.selected && !on) this.view.selected = null; if (!on || !u) return; const s = u.stats, he = u.kind === 'hero' ? (u as Hero) : null;
+    const k = `<h4>${esc(u.name)}${he ? ` <em>${he.level}</em>` : ''}</h4><div class="bar ${u.team === this.me.team ? 'hp' : 'foe'}"><i style="--v:${(u.hp / s.maxHp).toFixed(3)}"></i><span>${Math.ceil(u.hp)} / ${Math.round(s.maxHp)}</span></div>${s.maxMana && he ? `<div class="bar mp"><i style="--v:${(u.mana / s.maxMana).toFixed(3)}"></i><span>${Math.ceil(u.mana)} / ${Math.round(s.maxMana)}</span></div>` : ''}<p>${Math.round((s.damageMin + s.damageMax) / 2)} damage, ${s.armor.toFixed(1)} armor${he ? `, ${Math.round(s.moveSpeed)} speed` : ''}</p>${he ? `<div class="gear">${he.inventory.slots.filter((i): i is Item => !!i).map((i) => `<img src="${icon(i.def.icon.glyph, i.def.icon.color)}" alt="${esc(i.def.name)}">`).join('')}</div>` : ''}`; if (this.target.dataset.k !== k) { this.target.innerHTML = k; this.target.dataset.k = k; }
+  }
+}

@@ -14,7 +14,7 @@ export class Vision {
   /** The view asks for the fog of one team only. Headless matches skip it. */
   fogFor: Team | null = null;
   revealAll = false;
-  private nextUpdate = 0; private nextFog = 0;
+  private nextUpdate = -Infinity; private nextFog = -Infinity;
   private readonly temporary: { team: Team; pos: Vec2; radius: number; until: number; trueSight: boolean }[] = [];
 
   constructor(private readonly game: Game) {}

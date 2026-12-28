@@ -22,7 +22,7 @@ export class Economy implements System {
   }
 
   update(dt: number): void {
-    const perSecond = 1.55 + Math.min(1.2, this.game.time / 2400);
+    const perSecond = 1.7 + Math.min(1.2, this.game.time / 2400);
     for (const h of this.game.heroes) h.earn(perSecond * dt);
   }
 
@@ -90,7 +90,7 @@ export class Economy implements System {
 
   respawnTime(h: Hero): number {
     const byLevel = h.level <= 6 ? 6 + h.level * 4 : h.level <= 18 ? 30 + (h.level - 6) * 2.6 : 61 + (h.level - 18) * 4;
-    return Math.min(100, byLevel);
+    return Math.min(100, byLevel + Math.max(0, this.game.time / 60 - 23));
   }
 
   private callOut(k: Hero): void {
