@@ -24,16 +24,20 @@ void main(){
     if(n.r>.4&&n.r<.6&&n.g>.05&&e<d-.0004&&(!unit||abs(n.b-inf.b)>.01)) cls=max(cls,floor(n.g*8.+.5)); else if(e<d-.004&&inf.r>.2) seam=1.; }
   if(glow<.5) col*=1.-.45*seam;
   // light
-  float sh=inf.r<.2?texture(tShadow,vUv).r:0.; float half_=smoothstep(-9.,9.,w.x-w.z+by*3.); vec3 mood=mix(uM0,uM1,half_); if(unit) mood=mix(vec3(1.),mood,.4); vec3 amb=mix(uDay,uDark,uNight)*mood; vec3 lit=amb*(1.-.46*sh);
+  float sh=inf.r<.2?texture(tShadow,vUv).r:0.; float half_=smoothstep(-9.,9.,w.x-w.z+by*1.5); vec3 mood=mix(uM0,uM1,half_); if(unit) mood=mix(vec3(1.),mood,.4); vec3 amb=mix(uDay,uDark,uNight)*mood; vec3 lit=amb*(1.-.46*sh);
   for(int i=0;i<uLn;i++){ vec3 v=w-uL[i].xyz; v.y*=.7; float k=1.-length(v)/uL[i].w; if(k>0.){ k=floor(k*k*5.+by+.5)/5.; lit+=uLc[i].rgb*max(0.,k)*(unit?.42:.8); } }
-  float mist=1.; vec2 fu=w.xz/(uHalf*2.)+.5; if(uFogOn>.5&&inf.r<.7){ vec2 f=texture(tFog,fu).rg; mist=smoothstep(.25,.75,f.r+by*.22); float known=mix(.34,.5,f.g); lit*=mix(known,1.,mist); }
+  bool scenery=!unit&&inf.r<.7;
+  if(scenery&&glow<.5) col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,inf.r>.23?.58:.74)*(inf.r>.23?.74:.84);
+  if(unit){ if(glow<.5){ col=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.3)); col=(col-.32)*1.1+.36; } lit=clamp(lit,vec3(mix(.96,.84,uNight)),vec3(1.22)); }
+  float mist=1.; vec2 fu=w.xz/(uHalf*2.)+.5; if(uFogOn>.5&&inf.r<.7){ vec2 f=texture(tFog,fu).rg; mist=smoothstep(.25,.75,f.r+by*.1); float known=mix(.46,.62,f.g); lit*=mix(known,1.,mist); }
   col=mix(col*lit,col*mix(.55,1.,mist),step(.5,glow));
   if(uHaze>0.&&inf.r<.7&&glow<.5){ vec2 q=floor(w.xz*4.)/4.; float a=sin(q.x*.21+uTime*.11)+sin(q.y*.27-uTime*.08)+sin((q.x+q.y)*.13+uTime*.05)+sin((q.x-q.y)*.41); float h=smoothstep(.4,2.6,a+by*.8)*half_*uHaze*(1.-smoothstep(.2,2.2,w.y))*(unit?.35:1.); col=mix(col,vec3(.13,.2,.25)*mix(1.,.6,uNight),h); }
   if(mist<.99){ float g=dot(col,vec3(.3,.59,.11)); col=mix(mix(col,vec3(g)*vec3(.82,.9,1.),.55),col,mist); }
+  if(cls<.5&&!unit&&glow<.5){ float ring=0.; for(int i=0;i<12;i++){ ivec2 q=clamp(p+ivec2[12](ivec2(2,0),ivec2(-2,0),ivec2(0,2),ivec2(0,-2),ivec2(1,1),ivec2(-1,1),ivec2(1,-1),ivec2(-1,-1),ivec2(2,1),ivec2(-2,1),ivec2(2,-1),ivec2(-2,-1))[i],ivec2(0),hi); vec4 n=texelFetch(tInfo,q,0); if(n.r>.4&&n.r<.6&&n.g>.05&&texelFetch(tDepth,q,0).r<d-.0004) ring=1.; } col*=1.-.72*ring; }
   if(cls>0.&&!(unit&&glow>.5)){ vec3 oc=cls<1.5?vec3(.93,.42,.18):cls<2.5?vec3(.32,.86,.74):cls<3.5?vec3(.05,.04,.06):cls<4.5?vec3(1.,.93,.74):vec3(1.,.35,.24); col=cls>2.5&&cls<3.5?col*.35:mix(col,oc,.85)*mix(1.,.8,uNight); }
   col+=texture(tBloom,vUv).rgb*.75;
   vec2 v=vUv-.5; col*=1.-dot(v,v)*.55; col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*vec3(.8,.78,.85),uGrey);
-  o=vec4(glow>.5&&mist>.99&&uGrey<.5?c.rgb*mix(1.,.93,uNight):lut(col+by*.026),1.);
+  o=vec4(glow>.5&&mist>.99&&uGrey<.5?c.rgb*mix(1.,.93,uNight):unit||cls>.5?clamp(col,0.,1.):lut(col+by*.012),1.);
 }`;
 const BLUR = 'precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tMap; uniform vec2 uStep; uniform float uFirst; void main(){ vec3 s=vec3(0.); float w=0.; for(int i=-4;i<=4;i++){ vec4 c=texture(tMap,vUv+uStep*float(i)); float k=exp(-float(i*i)/7.); s+=c.rgb*k*mix(1.,c.a,uFirst); w+=k; } o=vec4(s/w,1.); }';
 const BLIT = 'precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tMap; void main(){ o=vec4(texture(tMap,vUv).rgb,1.); }';
@@ -41,7 +45,10 @@ const BLIT = 'precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D 
 /** Draws the world small, lights and outlines it, forces it onto the palette, then enlarges it with hard pixels. */
 export class PixelPipeline {
   readonly renderer: T.WebGLRenderer;
-  width = 640; height = 360; scale = 3;
+  width = 640; height = 360;
+  /** Screen pixels per game pixel, always whole. */ scale = 3;
+  /** Screen pixels per CSS pixel. */ density = 1;
+  /** CSS pixels per game pixel: what mouse positions are measured in. */ get css(): number { return this.scale / this.density; }
   private main!: T.WebGLRenderTarget; private shadow!: T.WebGLRenderTarget; private out!: T.WebGLRenderTarget; private bloom!: [T.WebGLRenderTarget, T.WebGLRenderTarget];
   private readonly tri = new T.Mesh(new T.PlaneGeometry(2, 2)); private readonly flat = new T.Scene(); private readonly eye = new T.Camera();
   private readonly compose: T.ShaderMaterial; private readonly blur: T.ShaderMaterial; private readonly blit: T.ShaderMaterial;
@@ -61,11 +68,12 @@ export class PixelPipeline {
   }
 
   /** Picks a whole-number enlargement, so every game pixel is the same size on screen. */
-  resize(w: number, h: number, wanted = 360): void {
+  resize(cssW: number, cssH: number, density: number, wanted: number): void {
+    const w = Math.round(cssW * density), h = Math.round(cssH * density); this.density = density;
     this.scale = Math.max(1, Math.round(h / wanted));
-    this.width = Math.ceil(w / this.scale); this.height = Math.ceil(h / this.scale);
+    this.width = Math.max(1, Math.ceil(w / this.scale)); this.height = Math.max(1, Math.ceil(h / this.scale));
     this.renderer.setSize(this.width * this.scale, this.height * this.scale, false);
-    const s = this.renderer.domElement.style; s.width = `${this.width * this.scale}px`; s.height = `${this.height * this.scale}px`;
+    const s = this.renderer.domElement.style; s.width = `${this.width * this.css}px`; s.height = `${this.height * this.css}px`;
     for (const t of [this.main, this.shadow, this.out, ...(this.bloom ?? [])]) t?.dispose();
     const near = { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false } as const, soft = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, depthBuffer: false } as const;
     this.main = new T.WebGLRenderTarget(this.width, this.height, { ...near, count: 2, depthTexture: new T.DepthTexture(this.width, this.height, T.UnsignedIntType) });

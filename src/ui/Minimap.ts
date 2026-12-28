@@ -35,7 +35,8 @@ export class Minimap {
     for (const c of g.map.camps) if (g.neutrals.some((n) => n.camp === c && n.alive)) { x.fillStyle = '#b98a54'; x.fillRect(Math.round(s(c.pos.x)) - 1, Math.round(s(c.pos.y)) - 1, 2, 2); }
     if (g.lair.boss) box(g.lair.boss.pos, 5, '#5ff0d0'); for (const r of g.runes.active) box(r.pos, 3, r.type === 'bounty' ? '#ffe08a' : '#d59bff');
     for (const b of [...g.barracks, ...g.towers, ...g.ancients]) if (b.alive) box(b.pos, b.kind === 'ancient' ? 9 : b.kind === 'tower' ? 5 : 4, SIDE_INK[b.team]);
-    for (const u of g.units) if (u.alive && (u.kind === 'creep' || u.kind === 'ward' || (u.kind === 'courier' && u.mover.moving)) && V.canSee(u)) { x.fillStyle = u.kind === 'ward' ? '#e6bf55' : SIDE_INK[u.team]; x.fillRect(Math.round(s(u.pos.x)) - 1, Math.round(s(u.pos.y)) - 1, 2, 2); }
+    for (const u of g.units) if (u.alive && (u.kind === 'creep' || u.kind === 'ward' || (u.kind === 'courier' && u.mover.moving && u !== me?.courier)) && V.canSee(u)) { x.fillStyle = u.kind === 'ward' ? '#e6bf55' : SIDE_INK[u.team]; x.fillRect(Math.round(s(u.pos.x)) - 1, Math.round(s(u.pos.y)) - 1, 2, 2); }
+    if (me?.courier.alive && me.courier.mover.moving) box(me.courier.pos, 4, '#ffe08a');
     for (const u of g.heroes) if (u.alive && u !== me && V.canSee(u)) this.hero(u, SIDE_INK[u.team], s, 4); if (me?.alive) this.hero(me, '#ffffff', s, 5);
     for (let i = this.pings.length - 1; i >= 0; i--) { const q = this.pings[i]; q.t += dt; if (q.t > 2.4) { this.pings.splice(i, 1); continue; } x.strokeStyle = q.color; x.lineWidth = 2; const r = 4 + ((q.t * 2.2) % 1) * 14; x.strokeRect(s(q.p.x) - r, s(q.p.y) - r, r * 2, r * 2); }
     const c = V.camera, w = (c.spanX * UNIT * N) / (2 * H), d = (c.spanZ * UNIT * N) / (2 * H); x.strokeStyle = '#f6ecd2'; x.lineWidth = 1; x.strokeRect(Math.round(s(c.x * UNIT) - w / 2) + 0.5, Math.round(s(c.z * UNIT) - d / 2) + 0.5, Math.round(w), Math.round(d));

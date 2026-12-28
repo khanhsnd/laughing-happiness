@@ -31,6 +31,8 @@ export class MatchView {
   aim: { range: number; at: Vec2; radius: number; ok: boolean; line: boolean } | null = null;
   private readonly aimMarks: { range: { kill(): void } | null; spot: { kill(): void } | null; key: string } = { range: null, spot: null, key: '' };
 
+  private readonly marks: Record<'foe' | 'sel', { unit: Unit | null; decal: { kill(): void } | null }> = { foe: { unit: null, decal: null }, sel: { unit: null, decal: null } };
+
   constructor(canvas: HTMLCanvasElement, readonly match: Match, readonly skins: SkinRegistry, library: StackLibrary, readonly team: Team | null) {
     const g = match.game;
     this.terrain = new Terrain(g.map, skins.map); this.scene.add(this.terrain.group);
@@ -82,14 +84,14 @@ export class MatchView {
     for (const [id, v] of this.units) {
       const u = v.unit; v.seen = this.canSee(u);
       if (v.deadFor > DEATH_TIME) { if (u.kind !== 'hero' && u.kind !== 'courier') this.units.delete(id); continue; }
-      v.onScreen = this.near(u.pos, u.isStructure ? 900 : 200) && (v.seen || v.deadFor >= 0) && !(u.kind === 'courier' && u.mover.moving === false);
+      v.onScreen = this.near(u.pos, u.isStructure ? 900 : 200) && (v.seen || v.deadFor >= 0);
       if (!v.onScreen) continue;
       v.draw(alpha, dt, fx, (x, z) => this.terrain.heightAt(x, z), this.outline(u)); if (u.kind === 'hero' && u.alive) cover.push(v);
     }
     for (const r of this.runes.values()) if (this.near(r.pos)) { const s = this.skins.rune(r.type), x = r.pos.x / UNIT, z = r.pos.y / UNIT, y = Math.max(-0.42, this.terrain.heightAt(x, z)); this.stacks.draw(s.stack, 'unit', { x, z, y: y + (s.hover ?? 0) + Math.sin(this.time * 2.4) * (s.bob ?? 0), rot: this.time * (s.spin ?? 0), frame: 0, scale: s.scale ?? 1, outline: 3 }, y); if (s.light && this.sees(r.pos)) fx.lights.push({ x, y: y + 1, z, radius: s.light.radius, r: s.light.color[0], g: s.light.color[1], b: s.light.color[2] }); }
     for (const s of this.shots.values()) this.drawShot(s, alpha, dt);
     this.scenery.draw(this.stacks, cam.x, cam.z, cam.spanX, cam.spanZ, this.time, cover);
-    this.drawAim();
+    this.drawAim(); this.drawMarks();
     this.stacks.end();
     // Nearest and brightest first, in case there are more lights than fit.
     fx.lights.sort((a, b) => weight(b, cam) - weight(a, cam));
@@ -115,16 +117,24 @@ export class MatchView {
     }
   }
 
-  /** The unit under a low-resolution pixel. Smaller things win over larger ones behind them. */
-  pick(px: number, py: number, test: (u: Unit) => boolean = () => true): Unit | null {
-    let best: Unit | null = null, bs = Infinity;
+  /**
+   * The unit under a game pixel, or the closest one within `grace` pixels of its body.
+   * A direct hit beats a near miss, and small things win over larger ones behind them.
+   */
+  pick(px: number, py: number, test: (u: Unit) => boolean = () => true, grace = 0): Unit | null {
+    let best: Unit | null = null, bs = Infinity; const ppu = this.camera.ppu;
     for (const v of this.units.values()) {
       const u = v.unit; if (!v.onScreen || v.deadFor >= 0 || !u.alive || !test(u)) continue;
-      const foot = this.camera.project(v.x, v.y, v.z), w = Math.max(9, v.radius * this.camera.ppu * 1.15), h = Math.min(v.top, 4.5) * this.camera.ppu * 0.71;
-      if (Math.abs(px - foot.x) > w || py > foot.y + w * 0.6 || py < foot.y - h - 3) continue;
-      const s = Math.abs(px - foot.x) + Math.abs(py - (foot.y - h * 0.45)) * 0.6 + (u.isStructure ? 30 : 0) + (u.kind === 'hero' ? -4 : 0); if (s < bs) { bs = s; best = u; }
+      const foot = this.camera.project(v.x, v.y, v.z), w = Math.max(6, v.radius * ppu * 1.1), h = Math.min(v.top, 4.5) * ppu * 0.71;
+      const off = Math.hypot(Math.max(0, Math.abs(px - foot.x) - w), Math.max(0, py - foot.y - w * 0.6, foot.y - h - 4 - py)); if (off > (u.isStructure ? 0 : grace)) continue;
+      const s = off * 6 + Math.abs(px - foot.x) + Math.abs(py - (foot.y - h * 0.45)) * 0.6 + (u.isStructure ? 30 : 0) + (u.kind === 'hero' ? -4 : 0); if (s < bs) { bs = s; best = u; }
     }
     return best;
+  }
+  /** Rings under what the player is attacking and what is selected. */
+  private drawMarks(): void {
+    const o = this.match.player?.order, foe = o?.type === 'attack' && o.target.alive && this.canSee(o.target) ? o.target : null, sel = this.selected?.alive && this.selected !== foe ? this.selected : null;
+    for (const [k, u, color] of [['foe', foe, 'ff5a3c'], ['sel', sel, 'ffe08a']] as const) { const m = this.marks[k]; if (m.unit === u) continue; m.decal?.kill(); m.unit = u; m.decal = u ? this.fx.decal({ pos: () => u.pos, radius: u.radius * 1.5 + 22, kind: 'select', a: color }) : null; }
   }
 }
 const weight = (l: { x: number; z: number; radius: number; r: number; g: number; b: number }, c: Camera): number => l.radius * (l.r + l.g + l.b) - (Math.abs(l.x - c.x) + Math.abs(l.z - c.z)) * 0.8;

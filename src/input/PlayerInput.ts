@@ -1,6 +1,7 @@
 import type { Ability, CastTarget } from '../sim/abilities/Ability';
 import type { Match } from '../sim/Match';
 import type { Hero } from '../sim/units/Hero';
+import type { Unit } from '../sim/units/Unit';
 import type { Building } from '../sim/units/Building';
 import type { Plan } from '../sim/ai/TeamBrain';
 import { Flag, LANES, Team } from '../sim/core/types';
@@ -8,6 +9,13 @@ import { dist, type Vec2 } from '../sim/core/math';
 import { pointOn, shareOn } from '../sim/ai/TeamBrain';
 import type { MatchView } from '../view/MatchView';
 import { ZOOMS } from '../view/Camera';
+
+/** How far from a body a click still counts, in CSS pixels. */
+const GRACE = 20;
+/** Width of the strip along the window's edge that moves the view, over the ground and over panels. */
+const EDGE = 28, EDGE_PANEL = 5;
+/** The view keeps sliding this long after the pointer leaves through an edge, as it does when the game sits inside another page. */
+const COAST = 1.2;
 import { KEYS } from './bindings';
 
 export interface InputHost {
@@ -19,40 +27,50 @@ type Aim = { kind: 'cast'; ability: Ability } | { kind: 'attack' };
 /** Turns mouse and keys into the same orders bots give. It has no other way to touch the match. */
 export class PlayerInput {
   aim: Aim | null = null;
-  mouse = { x: 0, y: 0, inside: false };
+  mouse = { x: 0, y: 0, inside: false, onStage: false };
   following = false;
-  private readonly held = new Set<string>(); private pan: { x: number; y: number } | null = null; private dragMove = 0;
+  private readonly held = new Set<string>(); private pan: { x: number; y: number; moved: boolean } | null = null; private leftFor = COAST; private wheelAt = 0; private dragMove = 0;
 
   constructor(el: HTMLElement, private readonly match: Match, private readonly view: MatchView, private readonly host: InputHost) {
     const on = <K extends keyof WindowEventMap>(t: K, f: (e: WindowEventMap[K]) => void, o?: AddEventListenerOptions) => { window.addEventListener(t, f, o); this.off.push(() => window.removeEventListener(t, f, o)); };
     on('keydown', (e) => this.key(e)); on('keyup', (e) => { this.held.delete(e.code); if (e.code === KEYS.scores) host.toggleScores(false); }); on('blur', () => { this.held.clear(); this.pan = null; });
-    on('mousemove', (e) => { this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (this.pan) { const s = this.view.pipeline.scale * ZOOMS[this.view.camera.zoom]; this.view.camera.x -= e.movementX / s; this.view.camera.z -= e.movementY / s / 0.707; this.following = false; } });
+    on('mousemove', (e) => { this.drag(e.clientX, e.clientY); this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.inside = true; this.mouse.onStage = e.target === el; this.leftFor = 0; });
     on('mouseup', () => { this.pan = null; this.dragMove = 0; }); on('contextmenu', (e) => e.preventDefault());
-    document.documentElement.addEventListener('mouseleave', () => (this.mouse.inside = false)); document.documentElement.addEventListener('mouseenter', () => (this.mouse.inside = true));
-    el.addEventListener('mousemove', () => (this.mouse.inside = true));
+    const leave = (e: MouseEvent) => { this.mouse.inside = false; this.leftFor = 0; this.mouse.x = e.clientX; this.mouse.y = e.clientY; }; document.documentElement.addEventListener('mouseleave', leave); this.off.push(() => document.documentElement.removeEventListener('mouseleave', leave));
     el.addEventListener('mousedown', (e) => this.press(e));
-    el.addEventListener('wheel', (e) => { e.preventDefault(); const c = this.view.camera; c.zoom = Math.max(0, Math.min(ZOOMS.length - 1, c.zoom - Math.sign(e.deltaY))); }, { passive: false });
+    el.addEventListener('wheel', (e) => { e.preventDefault(); if (e.timeStamp - this.wheelAt < 90 || !e.deltaY) return; this.wheelAt = e.timeStamp; const c = this.view.camera; c.zoom = Math.max(0, Math.min(ZOOMS.length - 1, c.zoom - Math.sign(e.deltaY))); }, { passive: false });
   }
   private readonly off: (() => void)[] = [];
   dispose(): void { for (const f of this.off) f(); }
 
   private get me(): Hero { return this.match.player!; }
-  private low(): { x: number; y: number } { const s = this.view.pipeline.scale; return { x: this.mouse.x / s, y: this.mouse.y / s }; }
+  private low(): { x: number; y: number } { const s = this.view.pipeline.css; return { x: this.mouse.x / s, y: this.mouse.y / s }; }
   point(): Vec2 { const p = this.low(); return this.view.camera.toGround(p.x, p.y); }
+
+  /** What a click here would act on. Enemies win, so a friend standing close never swallows an attack. */
+  private under(p: { x: number; y: number }, queuedOnly = false): Unit | null {
+    const me = this.me, grace = GRACE / this.view.pipeline.css, foe = this.view.pick(p.x, p.y, (x) => x.isEnemyOf(me) && x.kind !== 'fountain', grace);
+    return foe ?? this.view.pick(p.x, p.y, (x) => x !== me || !queuedOnly);
+  }
+  /** Slides the ground along with the pointer. */
+  private drag(x: number, y: number): void {
+    const p = this.pan; if (!p) return; if (!p.moved && Math.hypot(x - p.x, y - p.y) < 6) return; const c = this.view.camera, s = this.view.pipeline.css * c.ppu;
+    c.x -= (x - p.x) / s; c.z -= (y - p.y) / s / 0.707; p.x = x; p.y = y; p.moved = true; this.following = false;
+  }
 
   // ---- mouse
   private press(e: MouseEvent): void {
     if (this.host.blocked) return; this.mouse.x = e.clientX; this.mouse.y = e.clientY;
-    if (e.button === 1) { e.preventDefault(); this.pan = { x: e.clientX, y: e.clientY }; return; }
+    if (e.button === 1) { e.preventDefault(); this.pan = { x: e.clientX, y: e.clientY, moved: false }; return; }
     if (e.altKey) { this.host.ping(this.point(), 'gather'); return; }
     if (e.button === 2) { if (this.aim) { this.cancel(); return; } this.dragMove = 0.18; this.smart(e.shiftKey); return; }
     if (e.button !== 0) return;
     if (this.aim) { this.confirm(e.shiftKey); return; }
-    const p = this.low(); this.view.selected = this.view.pick(p.x, p.y);
+    this.view.selected = this.under(this.low()); this.pan = { x: e.clientX, y: e.clientY, moved: false };
   }
   /** Right click: attack an enemy, follow a friend, otherwise walk. */
   private smart(queued: boolean): void {
-    const p = this.low(), u = this.view.pick(p.x, p.y, (x) => x !== this.me), me = this.me; if (!me.alive) return;
+    const me = this.me, u = this.under(this.low(), true); if (!me.alive) return;
     if (u && u.isEnemyOf(me) && u.kind !== 'fountain') { me.issue({ type: 'attack', target: u }, queued); this.view.play({ name: 'view.attack', pos: { ...u.pos } }); return; }
     if (u && u.kind === 'hero') { me.issue({ type: 'follow', target: u }, queued); return; }
     this.moveTo(this.point(), queued, true);
@@ -76,14 +94,14 @@ export class PlayerInput {
   private confirm(queued: boolean): void {
     const aim = this.aim, me = this.me, px = this.low(); if (!aim) return;
     if (aim.kind === 'attack') {
-      const u = this.view.pick(px.x, px.y, (x) => x !== me && me.attacker.canTarget(x)); this.aim = null;
+      const u = this.view.pick(px.x, px.y, (x) => x !== me && me.attacker.canTarget(x), GRACE / this.view.pipeline.css); this.aim = null;
       if (u) { me.issue({ type: 'attack', target: u }, queued); this.view.play({ name: 'view.attack', pos: { ...u.pos } }); } else { const p = this.point(); me.issue({ type: 'attackMove', pos: p }, queued); this.view.play({ name: 'view.attack', pos: p }); }
       return;
     }
     const a = aim.ability;
-    if (a.def.targeting === 'point') { const u = this.view.pick(px.x, px.y, (x) => x.kind === 'hero' && x !== me); this.order(a, { point: u && a.def.castRange && !a.def.radius ? { ...u.pos } : this.point() }, queued); return; }
+    if (a.def.targeting === 'point') { const u = this.view.pick(px.x, px.y, (x) => x.kind === 'hero' && x.isEnemyOf(me)); this.order(a, { point: u && a.def.castRange && !a.def.radius ? { ...u.pos } : this.point() }, queued); return; }
     // Forgiving targeting: the unit under the pointer, or the closest valid one near it.
-    let u = this.view.pick(px.x, px.y, (x) => a.rejects({ unit: x }) === null); if (!u) { const p = this.point(); u = this.match.game.unitsInRadius(p, 260, (x) => a.rejects({ unit: x }) === null).sort((x, y) => dist(x.pos, p) - dist(y.pos, p) + (x.kind === 'hero' ? -120 : 0) - (y.kind === 'hero' ? -120 : 0))[0] ?? null; }
+    let u = this.view.pick(px.x, px.y, (x) => a.rejects({ unit: x }) === null, GRACE / this.view.pipeline.css); if (!u) { const p = this.point(); u = this.match.game.unitsInRadius(p, 260, (x) => a.rejects({ unit: x }) === null).sort((x, y) => dist(x.pos, p) - dist(y.pos, p) + (x.kind === 'hero' ? -120 : 0) - (y.kind === 'hero' ? -120 : 0))[0] ?? null; }
     if (!u) { const any = this.view.pick(px.x, px.y); this.host.say(any ? a.rejects({ unit: any }) ?? 'Hãy chọn mục tiêu' : 'Hãy chọn mục tiêu'); if (this.host.quickCast) this.aim = null; return; }
     this.order(a, { unit: u }, queued);
   }
@@ -121,12 +139,13 @@ export class PlayerInput {
   }
 
   update(dt: number, w: number, h: number): void {
-    const c = this.view.camera, sp = 30 * dt, m = this.mouse, k = this.held, edge = this.host.edgePan && m.inside && !this.host.blocked && document.hasFocus(); let dx = 0, dy = 0;
-    if (k.has('ArrowLeft') || (edge && m.x <= 3)) dx--; if (k.has('ArrowRight') || (edge && m.x >= w - 4)) dx++; if (k.has('ArrowUp') || (edge && m.y <= 3)) dy--; if (k.has('ArrowDown') || (edge && m.y >= h - 4)) dy++;
+    const c = this.view.camera, m = this.mouse, k = this.held, sp = (c.spanZ * 0.95) * dt; if (!m.inside) this.leftFor += dt;
+    const edge = this.host.edgePan && !this.host.blocked && !this.pan && (m.inside || this.leftFor < COAST), z = m.inside && !m.onStage ? EDGE_PANEL : EDGE; let dx = 0, dy = 0;
+    if (k.has('ArrowLeft') || (edge && m.x < z)) dx--; if (k.has('ArrowRight') || (edge && m.x >= w - z)) dx++; if (k.has('ArrowUp') || (edge && m.y < z)) dy--; if (k.has('ArrowDown') || (edge && m.y >= h - z)) dy++;
     if (dx || dy) { c.x += dx * sp; c.z += dy * sp; this.following = false; }
     if (k.has(KEYS.center) || this.following) { const v = this.view.units.get(this.me.id); if (v) { c.x += (v.x - c.x) * Math.min(1, dt * 14); c.z += (v.z - c.z) * Math.min(1, dt * 14); } }
     if (this.dragMove > 0) { this.dragMove -= dt; if (this.dragMove <= 0) { this.dragMove = 0.18; if (this.me.order.type === 'move') this.me.issue({ type: 'move', pos: this.point() }); } }
-    const p = this.low(), a = this.aim; this.view.hovered = this.view.pick(p.x, p.y);
+    const p = this.low(), a = this.aim; this.view.hovered = m.inside && m.onStage ? this.under(p) : null;
     if (a?.kind === 'cast') { const d = a.ability.def, at = this.point(), reach = a.ability.castRange; this.view.aim = { range: d.id === 'waystone' ? 0 : reach, at, radius: d.radius ?? (d.targeting === 'point' ? 60 : 0), ok: reach <= 0 || dist(at, this.me.pos) <= reach + 40, line: false }; }
     else this.view.aim = a ? { range: this.me.stats.attackRange, at: this.point(), radius: 0, ok: true, line: false } : null;
   }

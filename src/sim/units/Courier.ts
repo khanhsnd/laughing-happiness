@@ -1,6 +1,6 @@
 import type { Game } from '../Game';
 import { Flag, SIDE } from '../core/types';
-import { dist, toward } from '../core/math';
+import { dist, toward, type Vec2 } from '../core/math';
 import { CREEP_BASE } from './Creep';
 import type { Hero } from './Hero';
 import { Unit } from './Unit';
@@ -10,16 +10,21 @@ export class Courier extends Unit {
   readonly kind = 'courier' as const;
   private state: 'home' | 'deliver' | 'return' = 'home';
   deadFor = 0;
+  /** Its own perch beside the fountain, so five of them do not sit on one spot. */
+  private readonly home: Vec2;
 
   constructor(game: Game, readonly hero: Hero) {
-    super(game, { team: hero.team, pos: game.map.fountains[hero.team as 0 | 1], name: `${hero.name}'s Courier`, visual: `courier.${SIDE[hero.team]}`, radius: 20,
+    super(game, { team: hero.team, pos: game.map.fountains[hero.team as 0 | 1], name: `Thú đưa đồ của ${hero.name}`, visual: `courier.${SIDE[hero.team]}`, radius: 20,
       base: { ...CREEP_BASE, maxHp: 90, moveSpeed: 420, dayVision: 300, nightVision: 300 } });
+    const f = this.pos, n = game.units.filter((u) => u.kind === 'courier' && u.team === hero.team).length, a = Math.atan2(-f.y, -f.x) + (n - 2) * 0.4;
+    this.home = { x: f.x + Math.cos(a) * 400, y: f.y + Math.sin(a) * 400 }; this.pos = { ...this.home }; this.facing = a;
     this.addModifier({ id: 'flying', flags: Flag.Phased, dispellable: false }, true);
   }
-  get carrying(): boolean { return this.state === 'deliver'; }
+  get carrying(): boolean { return this.alive && this.state === 'deliver'; }
+  get returning(): boolean { return this.alive && this.state === 'return'; }
 
   tickCourier(dt: number): void {
-    const home = this.game.map.fountains[this.team as 0 | 1], h = this.hero;
+    const home = this.home, h = this.hero; this.mover.moving = false;
     if (!this.alive) {
       this.deadFor -= dt;
       if (this.deadFor <= 0) { this.alive = true; this.state = 'home'; this.pos = { ...home }; this.invalidate(); this.hp = this.stats.maxHp; this.game.events.emit('unitSpawned', { unit: this }); }

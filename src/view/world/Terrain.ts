@@ -59,12 +59,12 @@ export class Terrain {
         if(up<.55){ // cliff faces show their layers
           float y=floor(w.y*16.)/16.; float band=fract(y*2.1+vn(vec2(s.x*.3+s.y*.3,y))*.7); col=ramp(4.,band)*(.55+.35*step(.5,fract(y*8.))); col=mix(col,col*vec3(.75,1.05,1.05),side); }
         else {
-          float v=.08+big*.5+mid*.3+(fine>.93?.16:fine<.06?-.14:0.); col=ramp(side,v);
+          float v=.16+big*.42+mid*.2+(fine>.97?.12:0.); col=ramp(side,v);
           float edge=smoothstep(.0,.5,m.g+(mid-.5)*.34);
           if(edge>.5){ // paving: worn slabs of uneven size
             vec2 q=s*vec2(1.15,1.15); q=mat2(.82,.57,-.57,.82)*q; q.x+=floor(q.y)*.37; vec2 c=floor(q), f=fract(q); float gap=step(.9,max(f.x,f.y)), k=h2(c); float worn=step(.27,k+m.g*.3);
-            vec3 slab=ramp(2.,.22+k*.42+(fine>.9?.12:0.)+(vn(s*2.6)-.5)*.2+(f.y<.12||f.x<.12?.2:0.)); col=mix(col*.85,mix(slab,ramp(2.,.0),gap),worn); }
-          float bd=min(length(s-uBase.xy),length(s-uBase.zw)); if(bd<27.5&&m.b>.6){ float t=step(length(s-uBase.zw),length(s-uBase.xy)); vec2 c=t>.5?uBase.zw:uBase.xy; float r=length(s-c), a=atan(s.y-c.y,s.x-c.x), ring=floor(r/1.7); float cut=step(.93,fract(r/1.7))+step(.95,fract(a*ring*.55+ring*.5)); float k=h2(vec2(ring,floor(a*ring*.55+ring*.5))); col=ramp(5.+t,.12+k*.42+(vn(s*2.)-.5)*.24+(fine>.93?.1:0.)); if(cut>.5) col=ramp(5.+t,0.); if(mod(ring,5.)<.5) col=ramp(5.+t,.66+k*.12); }
+            vec3 slab=ramp(2.,.3+k*.3+(vn(s*2.6)-.5)*.1+(f.y<.12||f.x<.12?.2:0.)); col=mix(col*.85,mix(slab,ramp(2.,.0),gap),worn); }
+          float bd=min(length(s-uBase.xy),length(s-uBase.zw)); if(bd<27.5&&m.b>.6){ float t=step(length(s-uBase.zw),length(s-uBase.xy)); vec2 c=t>.5?uBase.zw:uBase.xy; float r=length(s-c), a=atan(s.y-c.y,s.x-c.x), ring=floor(r/1.7); float cut=step(.93,fract(r/1.7))+step(.95,fract(a*ring*.55+ring*.5)); float k=h2(vec2(ring,floor(a*ring*.55+ring*.5))); col=ramp(5.+t,.2+k*.3+(vn(s*2.)-.5)*.12); if(cut>.5) col=ramp(5.+t,0.); if(mod(ring,5.)<.5) col=ramp(5.+t,.66+k*.12); }
           float wet=step(w.y,${(WATER_Y + 0.16).toFixed(2)}); col=mix(col,ramp(3.,big*.4+mid*.35+fine*.25),wet);
           col*=mix(.6,1.,smoothstep(.2,.85,m.b));
         }
@@ -86,7 +86,7 @@ export class Terrain {
       fragmentShader: /* glsl */ `precision highp float; in vec3 w; layout(location=0) out vec4 gColor; layout(location=1) out vec4 gInfo; uniform sampler2D tMask; uniform float uHalf,uTime; uniform vec3 uC[5]; ${NOISE}
       void main(){ vec2 s=(floor(w.xz*16.)+.5)/16.; float h=texture(tMask,s/(uHalf*2.)+.5).r*255./60.-2., deep=${WATER_Y.toFixed(2)}-h; if(deep<-.02) discard;
         float T_=floor(uTime*8.)/8.; vec2 f=vec2(T_*.35,T_*.35); float a=vn(s*1.1+f), b=vn(s*1.6-f*.7+9.), v=abs(a-b);
-        vec3 col=deep>.3?uC[0]:uC[1]; if(v<.045) col=uC[2]; if(v<.02&&h2(floor(s*3.)+floor(T_*2.))>.5) col=uC[3];
+        vec3 col=deep>.3?uC[0]:uC[1]; if(v<.03) col=mix(col,uC[2],.45); if(v<.012&&h2(floor(s*3.)+floor(T_*2.))>.72) col=mix(col,uC[3],.6);
         float foam=deep+sin(T_*1.6+vn(s*.8)*7.)*.05; if(foam<.1) col=foam<.05?uC[4]:uC[2];
         if(deep<.24&&mod(floor(s.x*16.)+floor(s.y*16.),2.)<.5&&foam>.1) discard;
         gColor=vec4(col,0.); gInfo=vec4(.0,0.,0.,1.); }` });

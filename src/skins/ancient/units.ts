@@ -10,8 +10,8 @@ export const units: Record<string, UnitSkin> = {
   'hero.thornshot': hero('thornshot'), 'hero.rootcaller': hero('rootcaller'), 'hero.drowned-king': hero('drowned-king'), 'hero.eelfang': hero('eelfang'),
   'hero.stormhex': hero('stormhex'), 'hero.palemoon': hero('palemoon'), 'hero.shellmaiden': hero('shellmaiden'),
 
-  'creep.mountain.melee': { stack: 'creeps/mountain-melee' }, 'creep.mountain.ranged': { stack: 'creeps/mountain-ranged' }, 'creep.mountain.siege': { stack: P.siege(false), barHeight: 2.4 },
-  'creep.deep.melee': { stack: 'creeps/deep-melee' }, 'creep.deep.ranged': { stack: 'creeps/deep-ranged' }, 'creep.deep.siege': { stack: P.siege(true), barHeight: 2.4 },
+  'creep.mountain.melee': { stack: 'creeps/mountain-melee', tint: [232, 120, 48], wash: 0.34 }, 'creep.mountain.ranged': { stack: 'creeps/mountain-ranged', tint: [232, 120, 48], wash: 0.34 }, 'creep.mountain.siege': { stack: P.siege(false), barHeight: 2.4 },
+  'creep.deep.melee': { stack: 'creeps/deep-melee', tint: [60, 190, 168], wash: 0.34 }, 'creep.deep.ranged': { stack: 'creeps/deep-ranged', tint: [60, 190, 168], wash: 0.34 }, 'creep.deep.siege': { stack: P.siege(true), barHeight: 2.4 },
 
   neutral: { stack: 'beasts/imp' }, 'neutral.imp': { stack: 'beasts/imp' }, 'neutral.fox': { stack: 'beasts/fox' }, 'neutral.wolf': { stack: 'beasts/wolf' },
   'neutral.alpha': { stack: 'beasts/wolf', scale: 1.25, tint: [122, 52, 40], wash: 0.35 }, 'neutral.shaman': { stack: 'beasts/shaman' }, 'neutral.warrior': { stack: 'beasts/warrior' },
@@ -24,7 +24,7 @@ export const units: Record<string, UnitSkin> = {
   'ancient.mountain': { stack: P.mountainAncient, scale: 1.1, crumbles: true, light: { color: [1.2, 0.6, 0.2], radius: 13, height: 5 } }, 'ancient.deep': { stack: P.deepAncient, scale: 1.1, crumbles: true, light: { color: [0.3, 1.05, 0.9], radius: 13, height: 4 } },
   'fountain.mountain': { stack: P.fountain(false), light: { color: FIRE, radius: 8, height: 2 } }, 'fountain.deep': { stack: P.fountain(true), light: { color: SEA, radius: 8, height: 2 } },
   'ward.mountain.seer': { stack: P.ward(true, false) }, 'ward.mountain.watcher': { stack: P.ward(false, false) }, 'ward.deep.seer': { stack: P.ward(true, true) }, 'ward.deep.watcher': { stack: P.ward(false, true) },
-  'courier.mountain': { stack: 'beasts/fox', scale: 0.8, tint: [230, 191, 85], wash: 0.3 }, 'courier.deep': { stack: 'beasts/fox', scale: 0.8, tint: [79, 143, 128], wash: 0.5 },
+  'courier.mountain': { stack: 'misc/wyvern', scale: 1.15, hover: 1.1, bob: 0.12, tint: [236, 160, 60], wash: 0.45 }, 'courier.deep': { stack: 'misc/wyvern', scale: 1.15, hover: 1.1, bob: 0.12, tint: [80, 200, 175], wash: 0.5 },
 };
 const spin = (stack: StackSource, light: readonly [number, number, number]): UnitSkin => ({ stack, spin: 1.5, hover: 0.35, bob: 0.14, light: { color: light, radius: 3.4, height: 1 } });
 export const runes: Record<string, UnitSkin> = {

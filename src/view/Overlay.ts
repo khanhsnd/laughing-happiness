@@ -18,13 +18,15 @@ export class Overlay {
   private pop(u: Unit, text: string, color: string, size: number): void { const v = this.view.units.get(u.id); if (!v?.onScreen || this.pops.length > 60) return; this.pops.push({ text, x: v.x + (Math.random() - 0.5) * 0.7, y: v.top * 0.7, z: v.z, age: 0, life: 0.85, color, size, vx: (Math.random() - 0.5) * 1.2 }); }
 
   draw(dt: number): void {
-    const { view: V, x } = this, s = V.pipeline.scale, W = V.pipeline.width * s, H = V.pipeline.height * s, me = V.match.player, c = V.camera;
-    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; this.canvas.style.width = `${W}px`; this.canvas.style.height = `${H}px`; }
+    const { view: V, x } = this, s = this.unit, big = V.pipeline.scale / s, W = V.pipeline.width * V.pipeline.scale, H = V.pipeline.height * V.pipeline.scale, me = V.match.player, c = V.camera;
+    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; const k = V.pipeline.density; this.canvas.style.width = `${W / k}px`; this.canvas.style.height = `${H / k}px`; }
     x.clearRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'middle';
     const rect = (a: number, b: number, w: number, h: number, color: string) => { x.fillStyle = color; x.fillRect(Math.round(a) * s, Math.round(b) * s, Math.round(w) * s, Math.round(h) * s); };
+    const grow = (q: { x: number; y: number }) => ({ x: q.x * big, y: q.y * big });
     const list = [...V.units.values()].filter((v) => v.onScreen && v.deadFor < 0 && v.unit.alive && v.unit.kind !== 'fountain' && !(v.unit.kind === 'ward' && v.unit !== V.hovered)).sort((a, b) => Number(a.unit.kind === 'hero') - Number(b.unit.kind === 'hero') || a.z - b.z);
     for (const v of list) {
-      const u = v.unit, hero = u.kind === 'hero', p = c.project(v.x, v.y + (u.isStructure ? v.top * (0.45 + 0.55 * (u.hp / u.stats.maxHp)) : v.top), v.z), share = Math.max(0, u.hp / u.stats.maxHp), full = share >= 0.999;
+      const u = v.unit, hero = u.kind === 'hero', p = grow(c.project(v.x, v.y + (u.isStructure ? v.top * (0.45 + 0.55 * (u.hp / u.stats.maxHp)) : v.top), v.z)), share = Math.max(0, u.hp / u.stats.maxHp), full = share >= 0.999;
+      if (u.kind === 'courier' && u === me?.courier) { x.font = `${8 * s}px VT323`; this.label(u.hp < u.stats.maxHp ? `Thú đưa đồ ${Math.ceil(share * 100)}%` : 'Thú đưa đồ', p.x * s, (p.y - 4) * s, '#ffe08a'); continue; }
       if (!hero && full && u.kind !== 'boss' && !u.isStructure && u !== V.hovered) continue; if (u.isStructure && full && u !== V.hovered) continue;
       const ally = me ? u.team === me.team : u.team === Team.Mountain, color = u === me ? INKS.me : u.team === Team.Neutral ? INKS.neutral : ally ? INKS.ally : INKS.foe, w = hero ? 34 : u.isStructure || u.kind === 'boss' ? 40 : 16, h = hero ? 4 : u.isStructure || u.kind === 'boss' ? 4 : 2, X = p.x - w / 2, Y = p.y - (hero ? 8 : 4);
       rect(X - 1, Y - 1, w + 2, h + 2 + (hero ? 2 : 0), INKS.back); rect(X, Y, Math.max(1, w * share), h, color);
@@ -35,8 +37,10 @@ export class Overlay {
         const ch = u.caster.channel; if (ch) { rect(X, Y + h + 3, w, 2, INKS.back); rect(X, Y + h + 3, w * (ch.elapsed / ch.total), 2, '#e6bf55'); }
       }
     }
-    for (let i = this.pops.length - 1; i >= 0; i--) { const o = this.pops[i]; o.age += dt; if (o.age > o.life) { this.pops.splice(i, 1); continue; } const p = c.toScreen({ x: (o.x + o.vx * o.age) * 80, y: o.z * 80 }, o.y + o.age * 1.6 - o.age * o.age); x.globalAlpha = o.age > o.life * 0.75 ? 0.5 : 1; x.font = `${Math.round((o.size / 3) * s * (o.age < 0.08 ? 1.35 : 1))}px VT323`; this.label(o.text, Math.round(p.x) * s, Math.round(p.y) * s, o.color); }
+    for (let i = this.pops.length - 1; i >= 0; i--) { const o = this.pops[i]; o.age += dt; if (o.age > o.life) { this.pops.splice(i, 1); continue; } const p = grow(c.toScreen({ x: (o.x + o.vx * o.age) * 80, y: o.z * 80 }, o.y + o.age * 1.6 - o.age * o.age)); x.globalAlpha = o.age > o.life * 0.75 ? 0.5 : 1; x.font = `${Math.round((o.size / 3) * s * (o.age < 0.08 ? 1.35 : 1))}px VT323`; this.label(o.text, Math.round(p.x) * s, Math.round(p.y) * s, o.color); }
     x.globalAlpha = 1;
   }
-  private label(t: string, a: number, b: number, color: string): void { const x = this.x, s = this.view.pipeline.scale; x.fillStyle = '#0d0b10'; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) x.fillText(t, a + (i * s) / 2, b + (j * s) / 2); x.fillStyle = color; x.fillText(t, a, b); }
+  /** Screen pixels per overlay pixel. Independent of how finely the world is drawn, so bars and names keep their size. */
+  private get unit(): number { return Math.max(1, Math.round((innerHeight < 760 ? 2 : 2.4) * this.view.pipeline.density)); }
+  private label(t: string, a: number, b: number, color: string): void { const x = this.x, s = this.unit; x.fillStyle = '#0d0b10'; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) x.fillText(t, a + (i * s) / 2, b + (j * s) / 2); x.fillStyle = color; x.fillText(t, a, b); }
 }

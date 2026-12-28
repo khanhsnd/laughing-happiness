@@ -3,20 +3,23 @@ import type { Vec2 } from '../sim/core/math';
 import { UNIT } from './world/Terrain';
 
 const PITCH = (45 * Math.PI) / 180, S = Math.sin(PITCH), C = Math.cos(PITCH);
-export const ZOOMS = [15, 18, 21, 25, 30];
+/** How much of the world fits on screen from top to bottom, widest first. */
+export const ZOOMS = [46, 38, 31, 25, 19, 14];
+/** At these sizes one voxel covers whole pixels, which is the sharpest a stack can look. */
+const CRISP = [16, 32, 48];
 
 /** A tilted, flat camera that only ever rests on whole pixels, so nothing shimmers while it moves. */
 export class Camera {
   readonly three = new T.OrthographicCamera();
   /** Centre of the view, in world units. */
   x = 0; z = 0;
-  zoom = 1;
+  zoom = 2;
   width = 640; height = 360;
   shakeX = 0; shakeY = 0;
   constructor(private readonly limit: number, private readonly groundAt: (x: number, z: number) => number) {}
 
   /** Pixels per world unit. */
-  get ppu(): number { return ZOOMS[this.zoom]; }
+  get ppu(): number { const want = Math.max(6, Math.round(this.height / ZOOMS[this.zoom])); return CRISP.find((c) => Math.abs(c - want) <= c * 0.14) ?? want; }
   get spanX(): number { return this.width / this.ppu; }
   get spanZ(): number { return this.height / this.ppu / S; }
   /** World position the camera is centred on after pixel snapping. */
