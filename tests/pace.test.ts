@@ -13,3 +13,7 @@ it('every death hands out one Waystone Scroll, up to the limit', () => {
   const m = make('normal'), p = m.player!; run(m, 1);
   for (let i = 0; i < 7; i++) { const had = p.inventory.scrolls; m.game.damage({ source: null, target: p, amount: 99999, type: 'pure' }); expect(p.alive).toBe(false); expect(p.inventory.scrolls).toBe(Math.min(MAX_SCROLLS, had + 1)); p.respawn(); }
 });
+it('turbo halves the wait between Waystones and speeds up the courier', () => {
+  const [a, b] = [make('normal'), make('turbo')].map((m) => m.player!);
+  expect(b.inventory.waystone.cooldown).toBeCloseTo(a.inventory.waystone.cooldown / 2); expect(b.courier!.speed).toBeCloseTo(a.courier!.speed * 2.2);
+});

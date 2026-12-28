@@ -11,6 +11,8 @@ import { UNIT } from './world/Terrain';
 /** Where in the attack clip the blow lands. */
 const HIT_AT = 0.5;
 export const DEATH_TIME = 1.7;
+/** People and beasts are drawn this much taller, because the camera looks down on them. */
+const STANDING = 1.3;
 
 /** What one unit looks like right now. Reads the unit, never changes it. */
 export class UnitView {
@@ -27,7 +29,8 @@ export class UnitView {
     this.skin = skins.unit(unit.visual); this.data = r.library.get(this.skin.stack);
     this.x = this.px = this.cx = unit.pos.x / UNIT; this.z = this.pz = this.cz = unit.pos.y / UNIT; this.rot = unit.facing; this.shown = unit.hp / unit.stats.maxHp;
   }
-  get top(): number { return this.skin.barHeight ?? this.data.layers * VOXEL * (this.skin.scale ?? 1) + (this.skin.hover ?? 0) + 0.25; }
+  get top(): number { return this.skin.barHeight ?? this.data.layers * VOXEL * (this.skin.scale ?? 1) * this.tall + (this.skin.hover ?? 0) + 0.25; }
+  get tall(): number { const k = this.unit.kind; return k === 'hero' || k === 'creep' || k === 'neutral' ? STANDING : 1; }
   get radius(): number { return Math.max(0.42, this.unit.radius / UNIT); }
 
   /** Called after each simulation step. */
@@ -67,14 +70,14 @@ export class UnitView {
       if (st.wash && st.wash >= wash) { tint = st.tint; wash = st.wash; } ghost = Math.max(ghost, st.ghost ?? 0); if (st.replace) stack = st.replace; if (st.light) light = st.light;
       this.status(m.spec.visual, st, dt, fx, g);
     }
-    const base = { x: this.x, y: this.y, z: this.z, rot: s.spin ? this.time * s.spin : this.rot, scale: s.scale ?? 1, peel, flash: this.flashLeft > 0 ? 0.45 : 0, ghost, outline, tint, wash, leanX: Math.cos(this.leanDir) * this.lean, leanZ: Math.sin(this.leanDir) * this.lean };
+    const base = { x: this.x, y: this.y, z: this.z, rot: s.spin ? this.time * s.spin : this.rot, scale: s.scale ?? 1, tall: this.tall, peel, flash: this.flashLeft > 0 ? 0.45 : 0, ghost, outline, tint, wash, leanX: Math.cos(this.leanDir) * this.lean, leanZ: Math.sin(this.leanDir) * this.lean };
     this.r.draw(stack, 'unit', { ...base, frame: stack === s.stack ? this.frame(dt) : 0, reveal: s.crumbles ? 0.42 + 0.58 * Math.max(0, this.shown) : 1 }, g);
     const L = s.light; if (L && this.deadFor < 0) { const f = 0.9 + 0.1 * Math.sin(this.time * 7 + u.id); fx.lights.push({ x: this.x, y: g + L.height, z: this.z, radius: L.radius, r: L.color[0] * f, g: L.color[1] * f, b: L.color[2] * f }); }
     if (light) fx.lights.push({ x: this.x, y: g + 1, z: this.z, radius: 3, r: light[0], g: light[1], b: light[2] });
   }
   private status(id: string, st: StatusSkin, dt: number, fx: FxKit, g: number): void {
     const t = this.statusTime.get(id) ?? 0; this.statusTime.set(id, t + dt);
-    if (st.stack) { const full = st.stackHeight === -99; this.r.draw(st.stack, 'effect', { x: this.x, y: full ? this.y : this.y + this.top + (st.stackHeight ?? 0) - 0.3, z: this.z, rot: this.time * (st.spin ?? 0), frame: 0, scale: st.stackScale ?? 1 }, g); }
+    if (st.stack) { const full = st.stackHeight === -99; this.r.draw(st.stack, 'effect', { x: this.x, y: full ? this.y : this.y + this.top + (st.stackHeight ?? 0) - 0.3, z: this.z, rot: this.time * (st.spin ?? 0), frame: 0, scale: st.stackScale ?? 1, tall: full ? this.tall : 1 }, g); }
     if (st.sparks && Math.random() < (st.rate ?? 8) * dt) fx.burst({ pos: this.unit.pos, n: 1, colors: st.sparks, spread: 34, speed: 0.4, up: 2.2, gravity: 0, life: 0.6, size: 2, y: 0.3 + Math.random() * 0.9 });
   }
 }

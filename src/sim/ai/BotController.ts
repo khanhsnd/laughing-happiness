@@ -6,7 +6,7 @@ import { Waystone } from '../items/actives';
 import { BotContext } from './BotContext';
 import type { Difficulty } from './Difficulty';
 import { Dodger } from './Dodger';
-import { BossMode, DefendMode, FarmMode, FightMode, GankMode, LaneMode, PushMode, RetreatMode, RuneMode, WardMode, type BotMode } from './modes';
+import { BossMode, DefendMode, FarmMode, FightMode, GankMode, LaneMode, PushMode, RaidMode, RetreatMode, RuneMode, WardMode, type BotMode } from './modes';
 import { Shopper } from './Shopper';
 import { Skiller } from './Skiller';
 import type { TeamBrain } from './TeamBrain';
@@ -23,7 +23,7 @@ export class BotController implements Controller {
   constructor(readonly hero: Hero, readonly brain: TeamBrain, readonly difficulty: Difficulty) {
     this.context = new BotContext(hero, difficulty);
     this.shopper = new Shopper(hero); this.skiller = new Skiller(hero);
-    this.modes = [new RetreatMode(), new FightMode(), new DefendMode(), new BossMode(), new PushMode(), new GankMode(), new RuneMode(), new WardMode(), new LaneMode(), new FarmMode()];
+    this.modes = [new RetreatMode(), new FightMode(), new DefendMode(), new BossMode(), new PushMode(), new RaidMode(), new GankMode(), new RuneMode(), new WardMode(), new LaneMode(), new FarmMode()];
     this.thinkIn = hero.game.rng.range(0, difficulty.think);
   }
 

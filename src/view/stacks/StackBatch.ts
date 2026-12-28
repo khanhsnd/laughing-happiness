@@ -15,6 +15,7 @@ export interface StackInstance {
   /** 0..1 dithered away. */ ghost?: number;
   /** Outline class: 0 none, 1 Mountain, 2 Deep, 3 neutral, 4 player. */ outline?: number;
   /** Colour washed over the stack, and how much. */ tint?: readonly [number, number, number]; wash?: number;
+  /** Stretches the height. Above 1 undoes the squash of looking down, so faces and chests show. */ tall?: number;
   /** Sideways lean per slice, for wind and impact. */ leanX?: number; leanZ?: number;
 }
 
@@ -25,16 +26,16 @@ function palette(): T.DataTexture {
   paletteTexture = new T.DataTexture(d, 64, 1); paletteTexture.needsUpdate = true;
   return paletteTexture;
 }
-const STRIDE = 16;
+const STRIDE = 17;
 
 const VERT = /* glsl */ `
-in vec3 slab; in vec4 iPos, iA, iB, iC;
+in vec3 slab; in vec4 iPos, iA, iB, iC; in float iTall;
 uniform float uSize, uLayers, uVoxel, uTime;
-flat out float vLayer, vFrame, vFlash, vGhost, vOutline, vSeed; flat out vec4 vTint; flat out vec2 vLight; out vec2 vUv; out float vUp;
+flat out float vLayer, vFrame, vFlash, vGhost, vOutline, vSeed; flat out vec4 vTint; flat out vec2 vLight, vNear; out vec2 vUv; out float vUp;
 float h1(float n){return fract(sin(n*91.17)*43758.55);}
 void main(){
   float L=slab.z, vx=uVoxel*iA.y, s=iPos.w; vec2 fwd=vec2(cos(s),sin(s)), side=vec2(fwd.y,-fwd.x);
-  vec2 p=(slab.xy-.5)*uSize*vx; float peel=iA.z, up=(L+.5)*vx;
+  vec2 p=(slab.xy-.5)*uSize*vx; float peel=iA.z, up=(L+.5)*vx*iTall;
   vec2 xz=side*p.x+fwd*p.y; float y=up;
   if(peel>0.){ // slices slide off the stack, top ones first
     float k=clamp(peel*1.8-(1.-L/uLayers)*.8,0.,1.), a=h1(L+iPos.x)*6.283; xz+=vec2(cos(a),sin(a))*k*(.5+h1(L*3.1)*1.6); y=mix(up,.04+h1(L*7.)*.1,k*k); float r=(h1(L*5.)-.5)*k*3.; xz=mat2(cos(r),-sin(r),sin(r),cos(r))*xz; }
@@ -42,7 +43,7 @@ void main(){
   if(L>=iA.w*uLayers) y=-9999.;
   vLayer=L; vFrame=iA.x; vFlash=iB.x; vGhost=iB.y; vOutline=iB.z; vSeed=fract(iPos.x*7.13+iPos.z*3.77); vUv=slab.xy; vUp=L/uLayers;
   float t=iC.w; vTint=vec4(floor(t/65536.)/255.,mod(floor(t/256.),256.)/255.,mod(t,256.)/255.,iB.w);
-  vec2 l=vec2(-.8,-.6); vLight=vec2(dot(l,side),dot(l,fwd));
+  vec2 l=vec2(-.8,-.6); vLight=vec2(dot(l,side),dot(l,fwd)); vNear=iTall>1.01?vec2(side.y,fwd.y):vec2(0.);
 #ifdef SHADOW
   vec3 w=vec3(iPos.x+xz.x+y*.62,iC.z+.03,iPos.z+xz.y+y*.34);
 #else
@@ -53,7 +54,7 @@ void main(){
 const FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform sampler2D uSheet, uPalette; uniform float uSize, uLayers, uCols, uKind;
-flat in float vLayer, vFrame, vFlash, vGhost, vOutline, vSeed; flat in vec4 vTint; flat in vec2 vLight; in vec2 vUv; in float vUp;
+flat in float vLayer, vFrame, vFlash, vGhost, vOutline, vSeed; flat in vec4 vTint; flat in vec2 vLight, vNear; in vec2 vUv; in float vUp;
 #ifdef SHADOW
 out vec4 gColor;
 #else
@@ -67,6 +68,8 @@ void main(){
 #ifdef SHADOW
   gColor=vec4(1.);
 #else
+  // Stretched slices leave gaps that show the inside. Paint those with the skin in front of them.
+  if(vNear!=vec2(0.)&&at(t,vLayer+1.)>.5){ vec2 k=floor(vNear*1.3+.5); for(int i=0;i<2;i++){ float f=at(t+k,vLayer); if(f<.5) break; t+=k; c=f; } }
   vec4 ink=texelFetch(uPalette,ivec2(int(c),0),0); vec3 col=ink.rgb;
   vec2 st=vec2(abs(vLight.x)>.38?sign(vLight.x):0.,abs(vLight.y)>.38?sign(vLight.y):0.);
   bool top=at(t,vLayer+1.)<.5, lit=at(t+st,vLayer)<.5, dark=at(t-st,vLayer)<.5;
@@ -98,7 +101,7 @@ export class StackBatch {
     }
     const g = (this.geometry = new T.InstancedBufferGeometry()); g.setAttribute('slab', new T.BufferAttribute(slab, 3)); g.setIndex(idx);
     this.data = new Float32Array(capacity * STRIDE); this.buffer = new T.InstancedInterleavedBuffer(this.data, STRIDE); this.buffer.setUsage(T.DynamicDrawUsage);
-    ['iPos', 'iA', 'iB', 'iC'].forEach((n, i) => g.setAttribute(n, new T.InterleavedBufferAttribute(this.buffer, 4, i * 4)));
+    ['iPos', 'iA', 'iB', 'iC'].forEach((n, i) => g.setAttribute(n, new T.InterleavedBufferAttribute(this.buffer, 4, i * 4))); g.setAttribute('iTall', new T.InterleavedBufferAttribute(this.buffer, 1, 16));
     const uniforms = { uSheet: { value: tex }, uPalette: { value: palette() }, uSize: { value: size }, uLayers: { value: layers }, uCols: { value: cols }, uVoxel: { value: VOXEL }, uTime: { value: 0 }, uKind: { value: { prop: 0.25, unit: 0.5, effect: 0.75 }[kind] } };
     const make = (defines: Record<string, string>) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, side: T.DoubleSide, defines });
     this.mesh = new T.Mesh(g, make({})); this.shadow = new T.Mesh(g, make({ SHADOW: '1' })); (this.shadow.material as T.ShaderMaterial).depthTest = false;
@@ -110,7 +113,7 @@ export class StackBatch {
   push(i: StackInstance, ground = i.y): void {
     if (this.count >= this.capacity) return;
     const t = i.tint;
-    this.data.set([i.x, i.y, i.z, i.rot, i.frame, i.scale, i.peel ?? 0, i.reveal ?? 1, i.flash ?? 0, i.ghost ?? 0, i.outline ?? 0, i.wash ?? 0, i.leanX ?? 0, i.leanZ ?? 0, ground, t ? t[0] * 65536 + t[1] * 256 + t[2] : 0], this.count++ * STRIDE);
+    this.data.set([i.x, i.y, i.z, i.rot, i.frame, i.scale, i.peel ?? 0, i.reveal ?? 1, i.flash ?? 0, i.ghost ?? 0, i.outline ?? 0, i.wash ?? 0, i.leanX ?? 0, i.leanZ ?? 0, ground, t ? t[0] * 65536 + t[1] * 256 + t[2] : 0, i.tall ?? 1], this.count++ * STRIDE);
   }
   end(): void {
     this.geometry.instanceCount = this.count; this.mesh.visible = this.count > 0;

@@ -143,7 +143,7 @@ export class PlayerInput {
     const edge = this.host.edgePan && !this.host.blocked && !this.pan && (m.inside || this.leftFor < COAST), z = m.inside && !m.onStage ? EDGE_PANEL : EDGE; let dx = 0, dy = 0;
     if (k.has('ArrowLeft') || (edge && m.x < z)) dx--; if (k.has('ArrowRight') || (edge && m.x >= w - z)) dx++; if (k.has('ArrowUp') || (edge && m.y < z)) dy--; if (k.has('ArrowDown') || (edge && m.y >= h - z)) dy++;
     if (dx || dy) { c.x += dx * sp; c.z += dy * sp; this.following = false; }
-    if (k.has(KEYS.center) || this.following) { const v = this.view.units.get(this.me.id); if (v) { c.x += (v.x - c.x) * Math.min(1, dt * 14); c.z += (v.z - c.z) * Math.min(1, dt * 14); } }
+    if (k.has(KEYS.center) || this.following) { this.view.follow(this.me, dt); }
     if (this.dragMove > 0) { this.dragMove -= dt; if (this.dragMove <= 0) { this.dragMove = 0.18; if (this.me.order.type === 'move') this.me.issue({ type: 'move', pos: this.point() }); } }
     const p = this.low(), a = this.aim; this.view.hovered = m.inside && m.onStage ? this.under(p) : null;
     if (a?.kind === 'cast') { const d = a.ability.def, at = this.point(), reach = a.ability.castRange; this.view.aim = { range: d.id === 'waystone' ? 0 : reach, at, radius: d.radius ?? (d.targeting === 'point' ? 60 : 0), ok: reach <= 0 || dist(at, this.me.pos) <= reach + 40, line: false }; }

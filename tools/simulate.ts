@@ -14,10 +14,11 @@ for (let seed = first; seed < first + n; seed++) {
   const log: string[] = [], stamp = () => `${(g.time / 60).toFixed(1)}`;
   g.events.on('buildingDestroyed', ({ unit }) => log.push(`${stamp()} ${unit.team ? 'D' : 'M'}-${unit.name.replace('Trụ ', 'T')}${'lane' in unit ? '/' + String(unit.lane) : ''}`));
   g.events.on('announce', ({ text }) => { if (/Turtle/.test(text)) log.push(`${stamp()} ${text}`); });
-  const nw: string[] = [], modes: Record<string, number> = {};
+  let early = ''; const nw: string[] = [], modes: Record<string, number> = {};
   let next = 300;
   while (g.winner === null && g.time < 80 * 60) {
     m.step();
+    if (!early && g.age > 900) early = m.brains.map((b) => b.raids.started).join('+');
     if (g.time > next) {
       const s = (t: Team) => g.heroesOf(t).reduce((x, h) => x + h.netWorth, 0), k = (t: Team) => g.heroesOf(t).reduce((x, h) => x + h.score.kills, 0);
       nw.push(`${next / 60}m ${(s(0) / 1000).toFixed(1)}k/${(s(1) / 1000).toFixed(1)}k k${k(0)}-${k(1)} L${Math.max(...g.heroes.map((h) => h.level))} lh${Math.max(...g.heroes.map((h) => h.score.lastHits))}`); next += 300;
@@ -28,6 +29,7 @@ for (let seed = first; seed < first + n; seed++) {
   console.log(`#${seed} ${g.winner === null ? 'TIMEOUT' : g.winner ? 'Deep' : 'Mountain'} ${(g.time / 60).toFixed(1)}min  (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   console.log('  ' + nw.join(' | '));
   if (verbose) { console.log('  ' + log.join(', ')); console.log('  ' + JSON.stringify(modes)); }
+  console.log('  gank ' + m.brains.map((b) => `${b.raids.started}/${b.raids.won}`).join(' ') + `, by 15 min ${early}`);
   if (verbose) for (const h of g.heroes) console.log(`  ${h.name.padEnd(13)} L${h.level} ${h.score.kills}/${h.score.deaths}/${h.score.assists} lh${h.score.lastHits} dn${h.score.denies} nw${h.netWorth} dmg${Math.round(h.score.heroDamage)} [${h.inventory.slots.map((i) => i?.def.id ?? '-').join(' ')}] scr${h.inventory.scrolls}`);
 }
 console.log(`avg ${(lengths.reduce((x, y) => x + y, 0) / lengths.length).toFixed(1)}min, Mountain ${wins[0]} - ${wins[1]} Deep`);

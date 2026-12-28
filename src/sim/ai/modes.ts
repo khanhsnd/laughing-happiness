@@ -268,6 +268,21 @@ export class BossMode implements BotMode {
     else b.moveTo(toward(boss.pos, { x: 0, y: 0 }, 750));
   }
 }
+/** Goes with the crew the captain picked. They gather out of sight and jump together. */
+export class RaidMode implements BotMode {
+  readonly id = 'raid';
+  desire(c: BotContext, b: BotController): number {
+    const r = b.brain.raids.raid; if (!r || !r.crew.has(c.me) || c.hp < 0.4) return 0;
+    return dist(c.me.pos, r.pos) > 250 ? 0.63 : 0;
+  }
+  run(c: BotContext, b: BotController): void {
+    const r = b.brain.raids.raid!, me = c.me, d = dist(me.pos, r.pos);
+    if (!r.ready && d < WAIT + 150) { if (d < WAIT - 150) b.moveTo(toward(me.pos, r.pos, -300)); else b.hold(); return; }
+    const visible = c.game.vision.canSee(me.team, r.target);
+    b.moveTo(r.ready ? (visible ? c.predict(r.target, Math.min(1.5, d / me.stats.moveSpeed / 2)) : r.pos) : toward(r.pos, me.pos, WAIT));
+  }
+}
+const WAIT = 1250;
 /** Runs to help a teammate whose fight can be turned, or to finish an exposed enemy. */
 export class GankMode implements BotMode {
   readonly id = 'gank';

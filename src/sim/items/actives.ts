@@ -25,6 +25,7 @@ export class Waystone extends ActiveItem {
     super({ id: 'waystone', name: 'Waystone Scroll', targeting: 'point', affects: 'any', channel: 3, manaCost: [75], cooldown: [70],
       description: 'Đứng yên 3 giây rồi dịch chuyển tới công trình phe mình gần điểm chọn.', icon: { glyph: 'scroll', color: '#8ea9bd' } });
   }
+  override get cooldown(): number { return super.cooldown * this.hero.game.pace.waystone; }
   private dest: Vec2 | null = null;
   override ready(): boolean { return super.ready() && this.hero.inventory.scrolls > 0; }
   static anchor(hero: Hero, p: Vec2): Vec2 {

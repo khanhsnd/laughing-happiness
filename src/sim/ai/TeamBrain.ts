@@ -5,6 +5,7 @@ import type { Building } from '../units/Building';
 import { LANES, Team, enemyOf, type LaneId } from '../core/types';
 import { dist, lerp, type Vec2 } from '../core/math';
 import { power } from './BotContext';
+import { RaidPlanner } from './Raid';
 
 export type Plan =
   | { type: 'lane' }
@@ -19,13 +20,14 @@ const LANING_ENDS = 600;
 /** The captain. Turns the state of the map into one plan the five heroes share. */
 export class TeamBrain implements System {
   plan: Plan = { type: 'lane' };
+  readonly raids: RaidPlanner;
   private thinkIn = 0;
   private since = 0;
   private orderedUntil = 0;
   /** Seconds the last five-man push needs to cool off before the next one. */
   private regroupUntil = 0;
 
-  constructor(readonly game: Game, readonly team: Team.Mountain | Team.Deep) {}
+  constructor(readonly game: Game, readonly team: Team.Mountain | Team.Deep) { this.raids = new RaidPlanner(game, team); }
   get foe(): Team.Mountain | Team.Deep { return enemyOf(this.team) as Team.Mountain | Team.Deep; }
 
   laneOf(h: Hero): LaneId {
@@ -53,6 +55,7 @@ export class TeamBrain implements System {
     this.thinkIn -= dt;
     if (this.thinkIn > 0) return;
     this.thinkIn = 1;
+    this.raids.update();
     const threat = this.threatened();
     if (this.game.time < this.orderedUntil) return;
     if (threat) return this.setPlan(threat);
@@ -110,7 +113,7 @@ export class TeamBrain implements System {
     this.setPlan({ type: 'farm' });
   }
 
-  private pushPlan(_numbers: number): Plan {
+  private pushPlan(numbers: number): Plan {
     const g = this.game;
     const options = LANES.map((lane) => {
       const front = this.front(lane);
@@ -118,7 +121,9 @@ export class TeamBrain implements System {
         .sort((a, b) => dist(a.pos, front.pos) - dist(b.pos, front.pos))[0] ?? this.finalTarget();
       const tier = target?.kind === 'tower' ? (target as unknown as { tier: number }).tier : 4;
       const keep = this.plan.type === 'push' && this.plan.lane === lane ? 2.5 : 0;
-      return { lane, target, score: front.share * 3 - tier * 0.9 + keep + (target ? 0 : -10) };
+      // Late on, five heroes down the middle is the shortest way to end it.
+      const mid = lane === 'mid' && g.age > 1500 && numbers >= 0 ? 1 : 0;
+      return { lane, target, score: front.share * 3 - tier * 0.9 + keep + mid + (target ? 0 : -10) };
     }).sort((a, b) => b.score - a.score);
     const { lane, target } = options[0];
     return { type: 'push', lane, target, pos: this.front(lane).pos };

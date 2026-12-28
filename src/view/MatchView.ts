@@ -72,6 +72,11 @@ export class MatchView {
   /** After each simulation step. */
   capture(): void { for (const v of this.units.values()) v.capture(); for (const s of this.shots.values()) { s.px = s.x; s.pz = s.z; s.x = s.p.pos.x / UNIT; s.z = s.p.pos.y / UNIT; } }
 
+  /** Slides the camera onto a unit. A unit far outside the picture is not being drawn, so jump to where it really is. */
+  follow(u: Unit, dt: number): void {
+    const v = this.units.get(u.id), c = this.camera, x = u.pos.x / UNIT, z = u.pos.y / UNIT; if (!v?.onScreen) { c.x = x; c.z = z; return; }
+    const k = Math.min(1, dt * 14); c.x += (v.x - c.x) * k; c.z += (v.z - c.z) * k;
+  }
   private outline(u: Unit): number { return u === this.hovered ? 5 : u === this.match.player ? 4 : u.isStructure || u.team === Team.Neutral ? 3 : u.team + 1; }
 
   render(alpha: number, dt: number): void {

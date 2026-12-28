@@ -20,6 +20,8 @@ export class Courier extends Unit {
     this.home = { x: f.x + Math.cos(a) * 400, y: f.y + Math.sin(a) * 400 }; this.pos = { ...this.home }; this.facing = a;
     this.addModifier({ id: 'flying', flags: Flag.Phased, dispellable: false }, true);
   }
+  /** Units per second right now. Couriers get quicker as the match goes on. */
+  get speed(): number { return (this.stats.moveSpeed + this.game.time * 0.05) * this.game.pace.courier; }
   get carrying(): boolean { return this.alive && this.state === 'deliver'; }
   get returning(): boolean { return this.alive && this.state === 'return'; }
 
@@ -38,7 +40,7 @@ export class Courier extends Unit {
     if (this.state === 'return' && dist(this.pos, home) < 60) { this.state = 'home'; return; }
     const goal = this.state === 'deliver' ? h.pos : home;
     this.facing = Math.atan2(goal.y - this.pos.y, goal.x - this.pos.x);
-    this.pos = toward(this.pos, goal, Math.min(dist(this.pos, goal), (this.stats.moveSpeed + this.game.time * 0.05) * dt));
+    this.pos = toward(this.pos, goal, Math.min(dist(this.pos, goal), this.speed * dt));
     this.mover.moving = true;
   }
   protected override onDeath(): void { this.deadFor = 60 + this.hero.level * 5; }

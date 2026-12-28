@@ -3,6 +3,7 @@ import type { Unit } from '../sim/units/Unit';
 import type { Hero } from '../sim/units/Hero';
 import type { Modifier } from '../sim/combat/Modifier';
 import { isControl, isTimed, statuses, statusIcon } from '../ui/status';
+import { HeroBadge } from './HeroBadge';
 import { Team } from '../sim/core/types';
 
 interface Pop { text: string; x: number; y: number; z: number; age: number; life: number; color: string; size: number; vx: number }
@@ -11,7 +12,9 @@ const INKS = { ally: '#717a44', me: '#9ba066', foe: '#cf4a2a', neutral: '#b98a54
 /** Health bars, names and floating numbers. Sits above the pixel world on its own canvas so text stays sharp. */
 export class Overlay {
   private readonly x: CanvasRenderingContext2D; private readonly pops: Pop[] = [];
+  private readonly badges: HeroBadge;
   constructor(readonly canvas: HTMLCanvasElement, private readonly view: MatchView) {
+    this.badges = new HeroBadge(view.skins, view.stacks.library);
     this.x = canvas.getContext('2d')!; const ev = view.match.game.events, me = view.match.player;
     ev.on('damage', ({ target, source, amount, type, crit }) => { if (!me || amount < 1) return; if (source === me && target !== me) this.pop(target, String(Math.round(amount)) + (crit ? '!' : ''), crit ? '#ff5a3c' : type === 'physical' ? '#f6ecd2' : type === 'pure' ? '#ffe08a' : '#8fd0ff', crit ? 34 : 22); else if (target === me && amount > 25) this.pop(target, `-${Math.round(amount)}`, '#cf4a2a', 22); });
     ev.on('heal', ({ target, amount }) => { if (target === me && amount > 15) this.pop(target, `+${Math.round(amount)}`, '#c8ff7a', 22); }); ev.on('miss', ({ target, source }) => { if (source === me || target === me) this.pop(target, 'trượt', '#aca491', 22); });
@@ -34,8 +37,10 @@ export class Overlay {
       rect(X - 1, Y - 1, w + 2, h + 2 + (hero ? 2 : 0), INKS.back); rect(X, Y, Math.max(1, w * share), h, color);
       if (h > 2) { x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(Math.round(X) * s, Math.round(Y) * s, Math.round(w * share) * s, s); x.fillStyle = 'rgba(13,11,16,.75)'; const step = u.stats.maxHp > 5000 ? 1000 : 250; for (let k = step; k < u.hp; k += step) x.fillRect(Math.round(X + (w * k) / u.stats.maxHp) * s, Math.round(Y) * s, s * (k % 1000 === 0 ? 1 : 0.5), h * s); }
       if (hero) {
-        rect(X, Y + h, w * Math.min(1, u.mana / Math.max(1, u.stats.maxMana)), 1, INKS.mana); const L = (u as Hero).level; rect(X - 10, Y - 1, 9, 7, INKS.back); x.font = `${7 * s}px VT323`; x.fillStyle = '#e6bf55'; x.fillText(String(L), Math.round(X - 5.5) * s, Math.round(Y + 2.8) * s);
-        x.font = `${Math.round(8 * s)}px VT323`; const marks = statuses(u, 6), held = marks.find(isControl); this.label(held ? held.spec.name! : u === me ? 'Bạn' : u.name, p.x * s, (Y - 6) * s, held ? '#ffe08a' : ally ? '#eedcb0' : '#ec7d3e'); this.marks(marks, p.x, Y - 12);
+        rect(X, Y + h, w * Math.min(1, u.mana / Math.max(1, u.stats.maxMana)), 1, INKS.mana); const L = (u as Hero).level; const bx = Math.round(X) - 19, by = Math.round(Y) - 9, B = 17;
+        rect(bx - 1, by - 1, B + 2, B + 2, INKS.back); rect(bx, by, B, B, color); rect(bx + 1, by + 1, B - 2, B - 2, ally ? '#4a2f1c' : '#1f2c4a'); x.imageSmoothingEnabled = false; x.drawImage(this.badges.get(u.visual), (bx + 1) * s, (by + 1) * s, (B - 2) * s, (B - 2) * s);
+        x.font = `${7 * s}px VT323`; const lw = L > 9 ? 9 : 6; rect(bx + B - lw + 1, by + B - 5, lw, 7, INKS.back); x.fillStyle = '#e6bf55'; x.fillText(String(L), (bx + B + 1 - lw / 2) * s, (by + B - 1.4) * s);
+        x.font = `${Math.round(8 * s)}px VT323`; const marks = statuses(u, 6), held = marks.find(isControl); const title = held ? held.spec.name! : u === me ? 'Bạn' : u.name; this.label(title, X * s + Math.max(w * s, x.measureText(title).width) / 2, (Y - 6) * s, held ? '#ffe08a' : ally ? '#eedcb0' : '#ec7d3e'); this.marks(marks, p.x, Y - 12);
         const ch = u.caster.channel; if (ch) { rect(X, Y + h + 3, w, 2, INKS.back); rect(X, Y + h + 3, w * (ch.elapsed / ch.total), 2, '#e6bf55'); }
       }
     }

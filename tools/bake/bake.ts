@@ -14,6 +14,8 @@ function imageOf(t: T.Texture): ImageData {
   if (!pixels.has(t.image)) { const c = document.createElement('canvas'), i = t.image as ImageBitmap; c.width = i.width; c.height = i.height; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); pixels.set(t.image, x.getImageData(0, 0, c.width, c.height)); }
   return pixels.get(t.image)!;
 }
+const partOf = (m: T.Object3D, names: readonly string[]): string | undefined => names.find((n) => { for (let x: T.Object3D | null = m; x; x = x.parent) if (x.name === n || x.name.startsWith(n + '_')) return true; return false; });
+function dyed(r: number, g: number, b: number, hex: string): number { const k = 0.55 + (0.3 * r + 0.59 * g + 0.11 * b) / 200, c = rgb(hex); return nearest(Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)) + 1; }
 function recolour(r: number, g: number, b: number, o: Recipe, gear: boolean): number {
   const c = new T.Color(r / 255, g / 255, b / 255), h = { h: 0, s: 0, l: 0 }; c.getHSL(h, T.LinearSRGBColorSpace);
   const skinOrWood = h.h > 0.015 && h.h < 0.125 && h.s > 0.2;
@@ -52,7 +54,7 @@ const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), P = new T.V
 function voxelise(root: T.Object3D, o: Recipe, k: { scale: number; ox: number; oy: number; oz: number }): Uint8Array {
   const grid = new Grid(o.size, o.layers); root.updateMatrixWorld(true);
   root.traverse((node) => {
-    const m = node as T.SkinnedMesh; if (!m.isMesh || !m.visible) return;
+    const m = node as T.SkinnedMesh; if (!m.isMesh || !m.visible) return; const own = m.userData.gear !== true; if (own && partOf(m, o.hide ?? [])) return; const dye = own ? o.dye?.[partOf(m, Object.keys(o.dye ?? {})) ?? ''] : undefined;
     if (m.isSkinnedMesh) m.skeleton.update();
     const g = m.geometry, pos = g.attributes.position, uv = g.attributes.uv, col = g.attributes.color, idx = g.index, mats = Array.isArray(m.material) ? m.material : [m.material];
     const gear = m.userData.gear === true, eyes = /eye/i.test(m.name) && o.eyes ? PALETTE.indexOf(o.eyes) + 1 : 0, cache2 = new Map<number, number>();
@@ -68,7 +70,7 @@ function voxelise(root: T.Object3D, o: Recipe, k: { scale: number; ox: number; o
         if (img) { const x = Math.min(img.width - 1, Math.floor((((u % 1) + 1) % 1) * img.width)), y = Math.min(img.height - 1, Math.floor((((w % 1) + 1) % 1) * img.height)), q = (y * img.width + x) * 4; r = img.data[q] * flat.r; gg = img.data[q + 1] * flat.g; b = img.data[q + 2] * flat.b; }
         r *= cr; gg *= cg; b *= cb;
         const key = (Math.round(r) << 16) | (Math.round(gg) << 8) | Math.round(b); let c = cache2.get(key);
-        if (c === undefined) { c = m.userData.raw ? nearest(r, gg, b) + 1 : recolour(r, gg, b, o, gear); cache2.set(key, c); }
+        if (c === undefined) { c = dye ? dyed(r, gg, b, dye) : m.userData.raw ? nearest(r, gg, b) + 1 : recolour(r, gg, b, o, gear); cache2.set(key, c); }
         return c;
       };
       for (let t = gr.start; t + 2 < gr.start + gr.count; t += 3) {
