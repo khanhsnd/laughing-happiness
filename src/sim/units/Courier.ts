@@ -1,5 +1,5 @@
 import type { Game } from '../Game';
-import { Flag } from '../core/types';
+import { Flag, SIDE } from '../core/types';
 import { dist, toward } from '../core/math';
 import { CREEP_BASE } from './Creep';
 import type { Hero } from './Hero';
@@ -12,7 +12,7 @@ export class Courier extends Unit {
   deadFor = 0;
 
   constructor(game: Game, readonly hero: Hero) {
-    super(game, { team: hero.team, pos: game.map.fountains[hero.team as 0 | 1], name: `${hero.name}'s Courier`, visual: `courier.${hero.team}`, radius: 20,
+    super(game, { team: hero.team, pos: game.map.fountains[hero.team as 0 | 1], name: `${hero.name}'s Courier`, visual: `courier.${SIDE[hero.team]}`, radius: 20,
       base: { ...CREEP_BASE, maxHp: 90, moveSpeed: 420, dayVision: 300, nightVision: 300 } });
     this.addModifier({ id: 'flying', flags: Flag.Phased, dispellable: false }, true);
   }

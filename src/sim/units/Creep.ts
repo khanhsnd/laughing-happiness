@@ -1,6 +1,6 @@
 import type { Game } from '../Game';
 import type { BaseStats } from '../combat/stats';
-import { Flag, Team, type LaneId } from '../core/types';
+import { Flag, SIDE, Team, type LaneId } from '../core/types';
 import { dist, type Vec2 } from '../core/math';
 import type { CampDef } from '../map/MapDefinition';
 import { Unit, type Controller } from './Unit';
@@ -16,7 +16,7 @@ export interface Bounty { goldMin: number; goldMax: number; xp: number }
 export class LaneCreep extends Unit {
   readonly kind = 'creep' as const;
   constructor(game: Game, team: Team, pos: Vec2, readonly role: CreepRole, readonly lane: LaneId, readonly superior: boolean, base: BaseStats, readonly bounty: Bounty, path: Vec2[]) {
-    super(game, { team, pos, name: `${superior ? 'Mega ' : ''}${role[0].toUpperCase()}${role.slice(1)} Creep`, visual: `creep.${team}.${role}`, base, radius: role === 'siege' ? 36 : 20 });
+    super(game, { team, pos, name: `${superior ? 'Mega ' : ''}${role[0].toUpperCase()}${role.slice(1)} Creep`, visual: `creep.${SIDE[team]}.${role}`, base, radius: role === 'siege' ? 36 : 20 });
     this.controller = new LaneCreepBrain(this, path);
   }
 }

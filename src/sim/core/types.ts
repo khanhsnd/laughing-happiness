@@ -2,6 +2,9 @@ export enum Team { Mountain = 0, Deep = 1, Neutral = 2 }
 export const enemyOf = (t: Team): Team => (t === Team.Mountain ? Team.Deep : t === Team.Deep ? Team.Mountain : Team.Neutral);
 export const TEAM_NAMES = ['The Mountain', 'The Deep', 'Neutral'] as const;
 
+/** Names used inside skin keys. */
+export const SIDE = ['mountain', 'deep', 'neutral'] as const;
+
 export type LaneId = 'top' | 'mid' | 'bot';
 export const LANES: readonly LaneId[] = ['top', 'mid', 'bot'];
 
