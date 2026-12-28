@@ -118,7 +118,7 @@ export abstract class Ability {
   }
   protected stun(target: Unit, duration: number): void { this.debuff(target, { id: 'stun', name: 'Choáng', duration, flags: Flag.Stunned, visual: 'stun' }); }
   protected slow(target: Unit, pct: number, duration: number, id = this.def.id + ':slow'): void {
-    this.debuff(target, { id, name: 'Slowed', duration, stats: { moveSpeedPct: -pct }, visual: 'slow' });
+    this.debuff(target, { id, name: 'Bị làm chậm', duration, stats: { moveSpeedPct: -pct }, visual: 'slow' });
   }
   protected fx(name: string, pos: Vec2, extra: object = {}): void { this.owner.game.events.emit('fx', { name, pos: { ...pos }, unit: this.owner, ...extra }); }
   protected inRange(u: Unit, slack = 0): boolean { return dist(u.pos, this.owner.pos) <= this.castRange + u.radius + slack; }
