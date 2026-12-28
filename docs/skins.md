@@ -51,3 +51,8 @@ Trong `src/audio/soundbook.ts`, thay một dòng bằng file của bạn trong `
 ```ts
 mountainSlam: { file: 'slam.mp3', gain: 1 },
 ```
+
+## Ảnh có sẵn và ảnh tự vẽ
+
+File trong `public/assets/stacks` do `npm run bake` tạo ra được nén thành một tấm ghép, vị trí từng lát nằm ở `rects` trong file JSON, nên không sửa trực tiếp bằng tay. Ảnh tự vẽ (mỗi hàng một khung hình, mỗi cột một lát, JSON không có `rects`) và file `.vox` vẫn dùng như cũ.
+Hiệu ứng của mười tướng sau nằm ở `src/skins/ancient/legends.ts`, của quái và boss ở `src/skins/ancient/wilds.ts`.

@@ -9,6 +9,17 @@ import { Team } from '../sim/core/types';
 interface Pop { text: string; x: number; y: number; z: number; age: number; life: number; color: string; size: number; vx: number }
 const INKS = { ally: '#717a44', me: '#9ba066', foe: '#cf4a2a', neutral: '#b98a54', mana: '#56759a', back: '#0d0b10', shell: '#eedcb0' };
 
+/** Finds each hero's bar a free spot straight above the hero, so bars in a crowd stack like shelves. */
+class BarLayout {
+  private readonly taken: { x: number; top: number; bottom: number }[] = [];
+  /** How far up the bar has to move. Gives up after a while: a bar far from its hero says nothing. */
+  place(x: number, y: number, marked: boolean): number {
+    const width = 56, height = marked ? 34 : 21; let up = 0;
+    for (let i = 0; i < 12; i++) { const hit = this.taken.find((t) => Math.abs(t.x - x) < width && y - up > t.top && y - up - height < t.bottom); if (!hit) break; const next = y - hit.top + 1; if (next > 96) break; up = next; }
+    this.taken.push({ x, top: y - up - height, bottom: y - up }); return up;
+  }
+}
+
 /** Health bars, names and floating numbers. Sits above the pixel world on its own canvas so text stays sharp. */
 export class Overlay {
   private readonly x: CanvasRenderingContext2D; private readonly pops: Pop[] = [];
@@ -29,8 +40,11 @@ export class Overlay {
     const rect = (a: number, b: number, w: number, h: number, color: string) => { x.fillStyle = color; x.fillRect(Math.round(a) * s, Math.round(b) * s, Math.round(w) * s, Math.round(h) * s); };
     const grow = (q: { x: number; y: number }) => ({ x: q.x * big, y: q.y * big });
     const list = [...V.units.values()].filter((v) => v.onScreen && v.deadFor < 0 && v.unit.alive && v.unit.kind !== 'fountain' && !(v.unit.kind === 'ward' && v.unit !== V.hovered)).sort((a, b) => Number(a.unit.kind === 'hero') - Number(b.unit.kind === 'hero') || a.z - b.z);
+    const spread = new BarLayout();
+    // Whoever stands in front keeps their place; the bars behind step up out of the way.
+    const seats = new Map<Unit, number>(); for (const v of [...list].reverse().sort((a, b) => Number(b.unit === me) - Number(a.unit === me))) if (v.unit.kind === 'hero') { const q = grow(c.project(v.x, v.y + v.top, v.z)); seats.set(v.unit, spread.place(q.x, q.y, statuses(v.unit, 1).length > 0)); }
     for (const v of list) {
-      const u = v.unit, hero = u.kind === 'hero', p = grow(c.project(v.x, v.y + (u.isStructure ? v.top * (0.45 + 0.55 * (u.hp / u.stats.maxHp)) : v.top), v.z)), share = Math.max(0, u.hp / u.stats.maxHp), full = share >= 0.999;
+      const u = v.unit, hero = u.kind === 'hero', p = grow(c.project(v.x, v.y + (u.isStructure ? v.top * (0.45 + 0.55 * (u.hp / u.stats.maxHp)) : v.top), v.z)), share = Math.max(0, u.hp / u.stats.maxHp), full = share >= 0.999; p.y -= seats.get(u) ?? 0;
       if (u.kind === 'courier' && u === me?.courier) { x.font = `${8 * s}px VT323`; this.label(u.hp < u.stats.maxHp ? `Thú đưa đồ ${Math.ceil(share * 100)}%` : 'Thú đưa đồ', p.x * s, (p.y - 4) * s, '#ffe08a'); continue; }
       if (!hero && full && u.kind !== 'boss' && !u.isStructure && u !== V.hovered) continue; if (u.isStructure && full && u !== V.hovered) continue;
       const ally = me ? u.team === me.team : u.team === Team.Mountain, color = u === me ? INKS.me : u.team === Team.Neutral ? INKS.neutral : ally ? INKS.ally : INKS.foe, w = hero ? 34 : u.isStructure || u.kind === 'boss' ? 40 : 16, h = hero ? 4 : u.isStructure || u.kind === 'boss' ? 4 : 2, X = p.x - w / 2, Y = p.y - (hero ? 8 : 4);

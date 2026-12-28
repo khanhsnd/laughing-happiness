@@ -6,7 +6,7 @@ const RUNS = [8, 7, 4, 5, 5, 7, 5, 4], STEPS: string[] = [];
 RUNS.reduce((at, n) => { for (let i = at; i + 1 < at + n; i++) { const [a, b] = [BASE[i], BASE[i + 1]].map((h) => parseInt(h, 16)); STEPS.push([16, 8, 0].map((s) => ((((a >> s) & 255) + ((b >> s) & 255)) >> 1).toString(16).padStart(2, '0')).join('')); } return at + n; }, 0);
 export const MATTE = [...BASE, ...STEPS.filter((h) => !BASE.includes(h))];
 /** Drawn at full brightness and picked up by the glow pass. */
-export const GLOWS = 'ff9a3c ffe08a 5ff0d0 8fd0ff d59bff ff5a3c c8ff7a ffffff'.split(' ');
+export const GLOWS = 'ff9a3c ffe08a 5ff0d0 8fd0ff d59bff ff5a3c c8ff7a ffffff ff7ab8'.split(' ');
 export const PALETTE = [...MATTE, ...GLOWS];
 export const GLOW_START = MATTE.length;
 export const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
