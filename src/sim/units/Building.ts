@@ -34,7 +34,7 @@ export abstract class Building extends Unit {
     return this.backdoorSafe && !this.game.unitsInRadius(this.pos, 1100, (u) => u.kind === 'creep' && u.team !== this.team).length;
   }
   /** Old walls crumble: from 23 minutes on, every building takes more damage each minute, so long matches come to a head. */
-  get erosion(): number { return 1 + Math.max(0, this.game.time / 60 - 23) * 0.13; }
+  get erosion(): number { return 1 + Math.max(0, this.game.age / 60 - 23) * 0.13; }
   override scaleIncoming(amount: number, source: Unit | null): number { return this.protectedNow && source?.team !== this.team ? amount * 0.35 : amount * this.erosion; }
   override update(dt: number): void {
     super.update(dt);

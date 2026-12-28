@@ -4,7 +4,8 @@ import { UNIT } from './world/Terrain';
 
 const PITCH = (45 * Math.PI) / 180, S = Math.sin(PITCH), C = Math.cos(PITCH);
 /** How much of the world fits on screen from top to bottom, widest first. */
-export const ZOOMS = [46, 38, 31, 25, 19, 14];
+export const ZOOMS = [46, 38, 32, 26, 21, 17, 13, 10];
+export const DEFAULT_ZOOM = 3;
 /** At these sizes one voxel covers whole pixels, which is the sharpest a stack can look. */
 const CRISP = [16, 32, 48];
 
@@ -13,7 +14,7 @@ export class Camera {
   readonly three = new T.OrthographicCamera();
   /** Centre of the view, in world units. */
   x = 0; z = 0;
-  zoom = 2;
+  zoom = DEFAULT_ZOOM;
   width = 640; height = 360;
   shakeX = 0; shakeY = 0;
   constructor(private readonly limit: number, private readonly groundAt: (x: number, z: number) => number) {}

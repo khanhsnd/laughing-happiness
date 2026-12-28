@@ -27,7 +27,7 @@ export class WaveSpawner implements System {
     path.push({ ...g.map.ancients[foe as 0 | 1] });
     const down = (ranged: boolean) => g.barracks.some((b) => b.team === foe && b.lane === lane && b.ranged === ranged && !b.alive);
     const mega = g.barracks.filter((b) => b.team === foe).every((b) => !b.alive);
-    const minutes = g.time / 60;
+    const minutes = g.age / 60;
     const melee = 3 + (minutes >= 15 ? 1 : 0) + (minutes >= 30 ? 1 : 0) + (minutes >= 45 ? 1 : 0), ranged = 1 + (minutes >= 40 ? 1 : 0);
     const siege = this.wave > 1 && this.wave % 10 === 1 ? (minutes >= 30 ? 2 : 1) : 0;
     const roles: CreepRole[] = [...Array<CreepRole>(melee).fill('melee'), ...Array<CreepRole>(ranged).fill('ranged'), ...Array<CreepRole>(siege).fill('siege')];
@@ -40,7 +40,7 @@ export class WaveSpawner implements System {
   }
 
   private profile(role: CreepRole, superior: boolean, mega: boolean): { base: BaseStats; bounty: Bounty } {
-    const up = Math.floor(this.game.time / 450), k = (mega ? 1.35 : 1) * (1 + Math.max(0, this.game.time / 60 - 23) * 0.045);
+    const up = Math.floor(this.game.age / 450), k = (mega ? 1.35 : 1) * (1 + Math.max(0, this.game.age / 60 - 23) * 0.045);
     if (role === 'melee') {
       const dmg = (superior ? 40 : 21) + up * (superior ? 2 : 1);
       return { base: { ...CREEP_BASE, maxHp: ((superior ? 700 : 550) + up * (superior ? 19 : 14)) * k, armor: superior ? 3 : 2, damageMin: (dmg - 2) * k, damageMax: (dmg + 2) * k }, bounty: { goldMin: 38 + up * 2, goldMax: 44 + up * 2, xp: superior ? 40 : 57 } };

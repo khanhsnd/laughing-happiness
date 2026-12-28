@@ -1,4 +1,5 @@
 import { heroById, heroesOf } from '../sim/heroes';
+import { PACES } from '../sim/Pace';
 import { DIFFICULTIES } from '../sim/ai/Difficulty';
 import type { SkinRegistry } from '../skins/SkinRegistry';
 import type { StackLibrary } from '../view/stacks/StackLibrary';
@@ -16,11 +17,13 @@ export class SelectScreen {
   readonly el: HTMLElement; private readonly stage = h('canvas', { width: 190, height: 165 }); private readonly info = h('div.stagebox'); private readonly picks = new Map<string, HTMLElement>(); private raf = 0; private at = 0;
   constructor(private readonly s: Settings, private readonly skins: SkinRegistry, private readonly lib: StackLibrary, start: () => void) {
     const camp = (t: 0 | 1, name: string) => h(`div.camp.${t ? 'deep' : 'mountain'}` as 'div', {}, h('h2', {}, name), ...heroesOf(t).map((d) => { const c = h('canvas', { width: 42, height: 33 }), st = lib.get(skins.unit(`hero.${d.id}`).stack); paintStack(c, st, { rot: Math.PI / 2 + (t ? 0.4 : -0.4), scale: 0.95, dy: 13 }); const b = h('button', { onclick: () => this.pick(d.id), ondblclick: start }, c, h('span', {}, d.name, h('small', {}, d.title))); this.picks.set(d.id, b); return b; }));
-    const choice = (title: string, key: 'enemy' | 'ally') => { const row = h('div'), draw = () => row.replaceChildren(...Object.values(DIFFICULTIES).map((d) => h('button', { onclick: () => { s[key] = d.id; draw(); }, title: d.description, 'aria-pressed': String(s[key] === d.id) }, d.name))); draw(); return h('div.choice', {}, h('span', {}, title), row); };
-    this.el = h('main.select', {}, h('header', {}, h('h1', {}, 'Tide & Stone')), camp(0, 'Phe Núi'), this.info, camp(1, 'Phe Biển'), h('footer', {}, choice('Đội bạn', 'ally'), h('button.primary', { onclick: start }, 'Vào trận'), choice('Đội địch', 'enemy')));
-    this.tip = new Tooltip(this.el); this.pick(s.hero); this.spin(0);
+    const choice = <T extends string>(title: string, list: readonly { id: T; name: string; description: string }[], get: () => T, set: (v: T) => void) => { const row = h('div'), draw = () => row.replaceChildren(...list.map((d) => { const b = h('button', { onclick: () => { set(d.id); draw(); }, 'aria-pressed': String(get() === d.id) }, d.name); this.tip.on(b, () => `<h4>${d.name}</h4><p>${d.description}</p>`); return b; })); draw(); return h('div.choice', {}, h('span', {}, title), row); };
+    const levels = Object.values(DIFFICULTIES);
+    this.el = h('main.select', {}, h('header', {}, h('h1', {}, 'Tide & Stone')), camp(0, 'Phe Núi'), this.info, camp(1, 'Phe Biển'), h('footer', {}, choice('Đội bạn', levels, () => s.ally, (v) => (s.ally = v)), choice('Đội địch', levels, () => s.enemy, (v) => (s.enemy = v)), choice('Nhịp trận', Object.values(PACES), () => s.pace, (v) => (s.pace = v)), h('button.primary', { onclick: start }, 'Vào trận')));
+    this.el.append(this.tipRoot);
+    this.pick(s.hero); this.spin(0);
   }
-  private readonly tip: Tooltip;
+  private readonly tipRoot = h('div'); private readonly tip = new Tooltip(this.tipRoot);
   private pick(id: string): void {
     this.s.hero = id; for (const [k, b] of this.picks) b.setAttribute('aria-pressed', String(k === id)); const d = heroById(id);
     this.info.replaceChildren(this.stage, h('h2', {}, d.name), h('div.title', {}, ROLES[d.role]), h('p', {}, `Chỉ số chính: ${{ str: 'Strength', agi: 'Agility', int: 'Intelligence' }[d.attributes.primary]}`), h('p', {}, d.lore), h('div.kit', {}, ...d.abilities.map((make, i) => { const a = make(), b = h('button.slot', { 'aria-label': a.def.name }, h('img', { src: icon(a.def.icon.glyph, a.def.icon.color), alt: '' }), h('kbd', {}, label(KEYS.skills[i]))); this.tip.on(b, () => abilityText(a, label(KEYS.skills[i]))); return b; })));

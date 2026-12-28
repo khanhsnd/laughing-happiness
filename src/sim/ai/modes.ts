@@ -39,7 +39,7 @@ export class RetreatMode implements BotMode {
     if (near.length && c.ratio < 0.62 && b.brain.plan.type !== 'defend') return 0.88;
     if (near.length && c.ratio < 0.8 && c.recentlyHurt(2)) return 0.8;
     // Unseen enemies while deep in their territory: respect the map.
-    const deep = c.game.time > 420 && dist(me.pos, c.game.map.ancients[1 - me.team]) < 7600 && c.allies.length < 2;
+    const deep = c.game.age > 420 && dist(me.pos, c.game.map.ancients[1 - me.team]) < 7600 && c.allies.length < 2;
     if (deep && b.brain.plan.type !== 'push') { const missing = c.game.heroes.filter((h) => h.team !== me.team && h.alive && !c.game.vision.canSee(me.team, h)).length; if (missing >= 4) return 0.62; }
     return 0;
   }
@@ -64,7 +64,7 @@ export class FightMode implements BotMode {
     const kill = c.burst(t) + c.attackDps(t) * 3.2, mates = c.allies.filter((a) => dist(a.pos, t.pos) < 1000);
     const together = kill + mates.reduce((s, a) => s + ((a.stats.damageMin + a.stats.damageMax) / 2 / a.stats.attackInterval) * 3 * (1 / (1 + 0.05 * Math.max(0, t.stats.armor))) + a.level * 22, 0);
     const dive = towersOver(c, t.pos, -40)[0];
-    if (dive && c.game.time < 1800) { const safe = together > t.hp * 1.35 && c.hp > 0.6 && me.level >= 5 && d < 900; if (!safe && tanked(c, dive) < 2) return 0; }
+    if (dive && c.game.age < 1800) { const safe = together > t.hp * 1.35 && c.hp > 0.6 && me.level >= 5 && d < 900; if (!safe && tanked(c, dive) < 2) return 0; }
     let want = 0;
     if (together > t.hp) want = 0.86;
     else if (c.ratio > 1.35 - me.def.aggression * 0.4) want = 0.6 + Math.min(0.2, (c.ratio - 1) * 0.2);
@@ -193,7 +193,7 @@ export class FarmMode implements BotMode {
     const spots: Spot[] = [], taken = (p: Vec2) => g.heroes.some((h) => h !== me && h.team === me.team && h.alive && dist(h.pos, p) < 1100);
     const support = me.def.role === 'support' || me.def.role === 'roamer';
     for (const lane of LANES) {
-      const f = b.brain.front(lane), deep = f.share > (g.time > 1500 ? 0.62 : 0.55);
+      const f = b.brain.front(lane), deep = f.share > (g.age > 1500 ? 0.62 : 0.55);
       if (deep && c.allies.length < 2) continue;
       const line = b.brain.path(lane), post = pointOn(line, f.share - 0.02);
       const n = g.unitsInRadius(f.pos, 900, (u) => u.kind === 'creep' && u.team !== me.team).length;
@@ -217,7 +217,7 @@ export class PushMode implements BotMode {
     if (b.brain.plan.type === 'push') return c.hp > 0.4 ? 0.58 : 0.2;
     // Alone at an exposed building with creeps in front: take the free damage.
     const t = this.free(c);
-    return t && c.game.time > 420 ? 0.45 : 0;
+    return t && c.game.age > 420 ? 0.45 : 0;
   }
   private free(c: BotContext): Unit | null {
     if (c.enemies.length > c.allies.length || c.hp < 0.45) return null;
@@ -278,7 +278,7 @@ export class GankMode implements BotMode {
     if (c.hp < 0.6 || c.mana < 0.3 || g.time < 180 || c.enemies.length) return 0;
     if (this.goal && g.time < this.until && dist(me.pos, this.goal) > 300) return 0.52;
     this.goal = null;
-    const roams = me.def.role === 'roamer' || me.def.role === 'mid' || g.time > LATE;
+    const roams = me.def.role === 'roamer' || me.def.role === 'mid' || g.age > LATE;
     const reach = roams ? 4200 : 2300;
     if (me.level < 5) return 0;
     let best = 0;

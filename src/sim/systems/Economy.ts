@@ -38,8 +38,8 @@ export class Economy implements System {
     if (!(killer instanceof Hero)) return;
     if (denied) { killer.score.denies++; this.game.events.emit('deny', { unit, by: killer }); return; }
     const gold = this.game.rng.range(bounty.goldMin, bounty.goldMax);
-    killer.score.lastHits++; killer.earn(gold);
-    this.game.events.emit('gold', { hero: killer, amount: gold * killer.incomeScale, pos: { ...unit.pos }, reason: 'lastHit' });
+    killer.score.lastHits++; const got = killer.earn(gold);
+    this.game.events.emit('gold', { hero: killer, amount: got, pos: { ...unit.pos }, reason: 'lastHit' });
   }
 
   private shareXp(unit: Unit, xp: number): void {
@@ -69,19 +69,20 @@ export class Economy implements System {
     if (killerHero) {
       const bonus = streakEnded >= 3 ? 60 * (Math.min(10, streakEnded) - 2) : 0;
       gold = 125 + victim.level * 8 + bonus + (this.firstBlood ? 0 : 135);
-      killerHero.earn(gold); killerHero.score.kills++; killerHero.score.streak++;
+      gold = killerHero.earn(gold); killerHero.score.kills++; killerHero.score.streak++;
       g.events.emit('gold', { hero: killerHero, amount: gold, pos: { ...victim.pos }, reason: 'kill' });
       this.callOut(killerHero);
     }
     const sharers = [...assists, ...(killerHero ? [killerHero] : [])];
     const pool = (30 + victim.netWorth * 0.02) * (1 + behind * 1.5) + (killerHero ? 0 : 60);
-    for (const h of assists) { h.score.assists++; const a = 25 + pool / Math.max(1, sharers.length); h.earn(a); g.events.emit('gold', { hero: h, amount: a, pos: { ...victim.pos }, reason: 'kill' }); }
+    for (const h of assists) { h.score.assists++; const a = h.earn(25 + pool / Math.max(1, sharers.length)); g.events.emit('gold', { hero: h, amount: a, pos: { ...victim.pos }, reason: 'kill' }); }
     if (killerHero) killerHero.earn(pool / Math.max(1, sharers.length));
     const xp = (40 + XP_TABLE[victim.level - 1] * 0.13) * (1 + behind * 0.6);
     for (const h of sharers) h.gainXp(xp / Math.max(1, sharers.length) + 20 + victim.level * 4);
 
     victim.score.streak = 0;
     victim.respawnIn = this.respawnTime(victim);
+    victim.inventory.giveScroll();
     g.events.emit('heroKilled', { victim, killer: killerHero ?? killer, assists: [...assists], gold, firstBlood: !this.firstBlood && killerHero !== null, streakEnded });
     if (killerHero && !this.firstBlood) this.firstBlood = true;
     const others = g.heroes.filter((h) => h.team === victim.team);
@@ -90,7 +91,7 @@ export class Economy implements System {
 
   respawnTime(h: Hero): number {
     const byLevel = h.level <= 6 ? 6 + h.level * 4 : h.level <= 18 ? 30 + (h.level - 6) * 2.6 : 61 + (h.level - 18) * 4;
-    return Math.min(100, byLevel + Math.max(0, this.game.time / 60 - 23));
+    return Math.min(100, byLevel + Math.max(0, this.game.age / 60 - 23)) * this.game.pace.respawn;
   }
 
   private callOut(k: Hero): void {
@@ -104,7 +105,7 @@ export class Economy implements System {
     const g = this.game, denied = killer?.team === unit.team, foe = unit.team === Team.Mountain ? Team.Deep : Team.Mountain;
     if (unit instanceof Tower) {
       const team = [90, 110, 130, 150][unit.tier - 1] * (denied ? 0.5 : 1);
-      for (const h of g.heroes) if (h.team === foe) { h.earn(team); g.events.emit('gold', { hero: h, amount: team, pos: h.pos, reason: 'building' }); }
+      for (const h of g.heroes) if (h.team === foe) { g.events.emit('gold', { hero: h, amount: h.earn(team), pos: h.pos, reason: 'building' }); }
       if (killer instanceof Hero && !denied) killer.earn(150);
       g.events.emit('announce', { text: `${TEAM_NAMES[unit.team]} mất trụ${denied ? ' (tự phá)' : unit.lane === 'base' ? ' nhà' : ` ${LANE_NAMES[unit.lane]}`}`, team: foe, tone: 'neutral' });
     } else if (unit instanceof Barracks) {

@@ -17,7 +17,7 @@ export class ShopPanel {
   constructor(private readonly hero: Hero, private readonly tip: Tooltip, private readonly host: ShopHost) {
     this.chosen = hero.def.itemOrder[0]; const bar = h('div.tabs');
     ['Cho bạn', ...TABS.map((t) => t[0])].forEach((n, i) => { const b = h('button', { onclick: () => { this.tab = i; this.search.value = ''; this.render(); } }, n); this.tabs.push(b); bar.append(b); }); this.search.oninput = () => this.render();
-    this.el.append(h('header', {}, h('h3', {}, 'Cửa hàng'), this.gold, h('button.x', { onclick: () => this.toggle(false), 'aria-label': 'Đóng cửa hàng' }, '×')), bar, this.search, this.list, this.info, h('p.hint', {}, 'Chuột phải để mua. Thú đưa đồ sẽ mang tới cho bạn.')); this.render(); this.pick(this.chosen);
+    this.el.append(h('header', {}, h('h3', {}, 'Cửa hàng'), this.gold, h('button.x', { onclick: () => this.toggle(false), 'aria-label': 'Đóng cửa hàng' }, '×')), h('div.find', {}, bar, this.search), h('div.split', {}, this.list, h('div.side-info', {}, this.info, h('p.hint', {}, 'Chuột phải để mua nhanh. Thú đưa đồ sẽ mang tới cho bạn.')))); this.render(); this.pick(this.chosen);
   }
   toggle(on = !this.open): void { this.open = on; flag(this.el, 'on', on); if (!on) this.search.blur(); }
   private cell(id: string): HTMLElement {

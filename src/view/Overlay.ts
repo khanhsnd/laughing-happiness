@@ -1,6 +1,8 @@
 import type { MatchView } from './MatchView';
 import type { Unit } from '../sim/units/Unit';
 import type { Hero } from '../sim/units/Hero';
+import type { Modifier } from '../sim/combat/Modifier';
+import { isControl, isTimed, statuses, statusIcon } from '../ui/status';
 import { Team } from '../sim/core/types';
 
 interface Pop { text: string; x: number; y: number; z: number; age: number; life: number; color: string; size: number; vx: number }
@@ -33,13 +35,24 @@ export class Overlay {
       if (h > 2) { x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(Math.round(X) * s, Math.round(Y) * s, Math.round(w * share) * s, s); x.fillStyle = 'rgba(13,11,16,.75)'; const step = u.stats.maxHp > 5000 ? 1000 : 250; for (let k = step; k < u.hp; k += step) x.fillRect(Math.round(X + (w * k) / u.stats.maxHp) * s, Math.round(Y) * s, s * (k % 1000 === 0 ? 1 : 0.5), h * s); }
       if (hero) {
         rect(X, Y + h, w * Math.min(1, u.mana / Math.max(1, u.stats.maxMana)), 1, INKS.mana); const L = (u as Hero).level; rect(X - 10, Y - 1, 9, 7, INKS.back); x.font = `${7 * s}px VT323`; x.fillStyle = '#e6bf55'; x.fillText(String(L), Math.round(X - 5.5) * s, Math.round(Y + 2.8) * s);
-        x.font = `${Math.round(8 * s)}px VT323`; this.label(u === me ? 'Bạn' : u.name, p.x * s, (Y - 6) * s, ally ? '#eedcb0' : '#ec7d3e');
+        x.font = `${Math.round(8 * s)}px VT323`; const marks = statuses(u, 6), held = marks.find(isControl); this.label(held ? held.spec.name! : u === me ? 'Bạn' : u.name, p.x * s, (Y - 6) * s, held ? '#ffe08a' : ally ? '#eedcb0' : '#ec7d3e'); this.marks(marks, p.x, Y - 12);
         const ch = u.caster.channel; if (ch) { rect(X, Y + h + 3, w, 2, INKS.back); rect(X, Y + h + 3, w * (ch.elapsed / ch.total), 2, '#e6bf55'); }
       }
     }
     for (let i = this.pops.length - 1; i >= 0; i--) { const o = this.pops[i]; o.age += dt; if (o.age > o.life) { this.pops.splice(i, 1); continue; } const p = grow(c.toScreen({ x: (o.x + o.vx * o.age) * 80, y: o.z * 80 }, o.y + o.age * 1.6 - o.age * o.age)); x.globalAlpha = o.age > o.life * 0.75 ? 0.5 : 1; x.font = `${Math.round((o.size / 3) * s * (o.age < 0.08 ? 1.35 : 1))}px VT323`; this.label(o.text, Math.round(p.x) * s, Math.round(p.y) * s, o.color); }
     x.globalAlpha = 1;
   }
+  /** Effects on a hero: red frame for harm, green for help, and a strip that runs out with the time left. */
+  private marks(list: readonly Modifier[], cx: number, bottom: number): void {
+    const x = this.x, s = this.unit, size = 11, gap = 2; let a = Math.round(cx - (list.length * (size + gap) - gap) / 2); const b = Math.round(bottom - size - 2); x.imageSmoothingEnabled = false;
+    for (const m of list) {
+      const url = statusIcon(m); let img = this.pictures.get(url); if (!img) { img = new Image(); img.src = url; this.pictures.set(url, img); }
+      x.fillStyle = m.isDebuff ? '#ff5a3c' : '#9ba066'; x.fillRect((a - 1) * s, (b - 1) * s, (size + 2) * s, (size + 2) * s); if (img.complete) x.drawImage(img, a * s, b * s, size * s, size * s);
+      if (isTimed(m)) { x.fillStyle = INKS.back; x.fillRect(a * s, (b + size - 2) * s, size * s, 2 * s); x.fillStyle = m.isDebuff ? '#ffe08a' : '#c8ff7a'; x.fillRect(a * s, (b + size - 2) * s, Math.round(size * s * Math.min(1, m.remaining / m.duration)), 2 * s); }
+      a += size + gap;
+    }
+  }
+  private readonly pictures = new Map<string, HTMLImageElement>();
   /** Screen pixels per overlay pixel. Independent of how finely the world is drawn, so bars and names keep their size. */
   private get unit(): number { return Math.max(1, Math.round((innerHeight < 760 ? 2 : 2.4) * this.view.pipeline.density)); }
   private label(t: string, a: number, b: number, color: string): void { const x = this.x, s = this.unit; x.fillStyle = '#0d0b10'; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) x.fillText(t, a + (i * s) / 2, b + (j * s) / 2); x.fillStyle = color; x.fillText(t, a, b); }

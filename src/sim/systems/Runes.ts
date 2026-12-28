@@ -44,7 +44,7 @@ export class Runes implements System {
     g.events.emit('runeTaken', { id: r.id, type: r.type, hero: h });
     if (r.type === 'bounty') {
       const gold = 36 + (g.time / 60) * 1.8;
-      for (const a of g.heroes) if (a.team === h.team) { a.earn(gold, false); g.events.emit('gold', { hero: a, amount: gold, pos: a.pos, reason: 'bounty' }); }
+      for (const a of g.heroes) if (a.team === h.team) { const got = a.earn(gold, false); g.events.emit('gold', { hero: a, amount: got, pos: a.pos, reason: 'bounty' }); }
       return;
     }
     h.addModifier({ dispellable: true, ...POWER[r.type].mod });

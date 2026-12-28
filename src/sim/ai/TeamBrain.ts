@@ -67,7 +67,7 @@ export class TeamBrain implements System {
     for (const b of [...g.towers, ...g.barracks, ...g.ancients] as Building[]) {
       if (b.team !== this.team || !b.alive || !b.vulnerable) continue;
       const tier = b.kind === 'tower' ? (b as unknown as { tier: number }).tier : 4;
-      if (g.time < LANING_ENDS && tier === 1) continue;
+      if (g.age < LANING_ENDS && tier === 1) continue;
       const foes = g.heroes.filter((h) => h.team === this.foe && h.alive && dist(h.pos, b.pos) < 1900 && g.vision.canSee(this.team, h)).length;
       const creeps = g.unitsInRadius(b.pos, 1100, (u) => u.kind === 'creep' && u.team === this.foe).length;
       if (tier < 3 && foes < 2) continue;
@@ -92,21 +92,21 @@ export class TeamBrain implements System {
 
     if (this.plan.type === 'push') {
       const age = t - this.since;
-      if ((edge < 0.85 && numbers <= 0) || alive.length < 3 || healthy < 3 || age > (t > 1500 ? 170 : 110)) { this.regroupUntil = t + (t > 1500 ? 15 : 45); this.setPlan({ type: 'farm' }); return; }
+      if ((edge < 0.85 && numbers <= 0) || alive.length < 3 || healthy < 3 || age > (g.age > 1500 ? 170 : 110)) { this.regroupUntil = t + (g.age > 1500 ? 15 : 45); this.setPlan({ type: 'farm' }); return; }
       return this.setPlan(this.pushPlan(numbers));
     }
     if (this.plan.type === 'boss') {
       if (!g.lair.boss || alive.length < 4 || edge < 0.8 || t - this.since > 75) this.setPlan({ type: 'farm' });
       return;
     }
-    if (t < LANING_ENDS && numbers < 3) return this.setPlan({ type: 'lane' });
+    if (g.age < LANING_ENDS && numbers < 3) return this.setPlan({ type: 'lane' });
 
     // A won fight buys time: take the boss when it is up, a building otherwise.
     const wonFight = numbers >= 2 && healthy >= 3;
-    if (g.lair.boss && t > 1080 && healthy >= 4 && (wonFight || (numbers >= 0 && edge > 1.1)) && t > this.regroupUntil) return this.setPlan({ type: 'boss', pos: g.lair.boss.pos });
+    if (g.lair.boss && g.age > 1080 && healthy >= 4 && (wonFight || (numbers >= 0 && edge > 1.1)) && t > this.regroupUntil) return this.setPlan({ type: 'boss', pos: g.lair.boss.pos });
     if (wonFight) return this.setPlan(this.pushPlan(numbers));
-    const late = Math.min(0.4, Math.max(0, (t - 1260) / 2000));
-    if (t > this.regroupUntil && healthy >= 4 && edge > 1.18 - late && t > 780) return this.setPlan(this.pushPlan(numbers));
+    const late = Math.min(0.4, Math.max(0, (g.age - 1260) / 2000));
+    if (t > this.regroupUntil && healthy >= 4 && edge > 1.18 - late && g.age > 780) return this.setPlan(this.pushPlan(numbers));
     this.setPlan({ type: 'farm' });
   }
 

@@ -20,6 +20,7 @@ import { Jungle } from './systems/Jungle';
 import { Runes } from './systems/Runes';
 import { Shop } from './systems/Shop';
 import type { System } from './systems/System';
+import { PACES, type Pace } from './Pace';
 import { Vision } from './systems/Vision';
 import { WaveSpawner } from './systems/WaveSpawner';
 
@@ -27,7 +28,7 @@ export const TICK = 1 / 30;
 export const PREP_TIME = 30;
 const DAY_LENGTH = 300;
 
-export interface MatchConfig { mountain: HeroDef[]; deep: HeroDef[]; seed?: number; map?: MapDefinition }
+export interface MatchConfig { mountain: HeroDef[]; deep: HeroDef[]; seed?: number; map?: MapDefinition; pace?: Pace['id'] }
 
 /** One match. Knows nothing about rendering, input or who controls the heroes. */
 export class Game {
@@ -35,6 +36,7 @@ export class Game {
   readonly map: MapDefinition;
   readonly nav: NavGrid;
   readonly rng: Rng;
+  readonly pace: Pace;
   readonly dt = TICK;
   /** Seconds since the first creep wave. Negative while preparing. */
   time = -PREP_TIME;
@@ -66,6 +68,7 @@ export class Game {
 
   constructor(config: MatchConfig) {
     this.map = config.map ?? new RiverCrossing();
+    this.pace = PACES[config.pace ?? 'normal'];
     this.rng = new Rng(config.seed ?? 1);
     this.nav = new NavGrid(this.map);
     this.hash = new SpatialHash(this.map.half);
@@ -114,6 +117,8 @@ export class Game {
   after(seconds: number, fn: () => void): void { this.delayed.push({ at: this.time + seconds, fn }); }
   heroesOf(team: Team): Hero[] { return this.heroes.filter((h) => h.team === team); }
 
+  /** How mature the match is, in seconds of a normal match. */
+  get age(): number { return this.time * this.pace.aging; }
   get isDay(): boolean { return this.time < 0 || Math.floor(this.time / DAY_LENGTH) % 2 === 0; }
   /** 0 at noon, 1 at midnight, with a soft change at dusk and dawn. */
   get night(): number {

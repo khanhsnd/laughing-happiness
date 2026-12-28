@@ -6,6 +6,7 @@ import { Item } from './Item';
 
 export const SLOTS = 6;
 
+export const MAX_SCROLLS = 5;
 /** Six carried slots, a stash at the base, and a separate pocket for Waystone Scrolls. */
 export class Inventory {
   readonly slots: (Item | null)[] = Array(SLOTS).fill(null);
@@ -36,11 +37,14 @@ export class Inventory {
     return { cost: price(id, true), uses };
   }
 
+  /** A free way back to the fight, handed out on every death. */
+  giveScroll(): void { this.scrolls = Math.min(MAX_SCROLLS, this.scrolls + 1); }
+
   buy(id: string): boolean {
     const h = this.hero, def = ITEMS[id];
     if (!def) return false;
     if (def.pocket) {
-      if (h.gold < def.cost || this.scrolls >= 5) return false;
+      if (h.gold < def.cost || this.scrolls >= MAX_SCROLLS) return false;
       h.gold -= def.cost; this.scrolls++;
       return true;
     }

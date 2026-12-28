@@ -87,7 +87,7 @@ export class Hero extends Unit {
   // --- levels
   gainXp(amount: number): void {
     if (this.level >= MAX_LEVEL) return;
-    this.xp += amount * this.incomeScale;
+    this.xp += amount * this.incomeScale * this.game.pace.xp;
     while (this.level < MAX_LEVEL && this.xp >= XP_TABLE[this.level]) {
       this.level++; this.abilityPoints++;
       this.invalidate();
@@ -124,7 +124,8 @@ export class Hero extends Unit {
   // --- economy
   get netWorth(): number { return Math.round(this.gold + this.inventory.value); }
   get buybackCost(): number { return Math.round(200 + this.netWorth / 13); }
-  earn(amount: number, scaled = true): void { const g = amount * (scaled ? this.incomeScale : 1); this.gold += g; this.score.goldEarned += g; }
+  /** Returns what was really gained, after difficulty and pace. */
+  earn(amount: number, scaled = true): number { const g = amount * (scaled ? this.incomeScale : 1) * this.game.pace.gold; this.gold += g; this.score.goldEarned += g; return g; }
 
   get inFountain(): boolean { const f = this.game.map.fountains[this.team as 0 | 1]; return Math.hypot(this.pos.x - f.x, this.pos.y - f.y) < 1250; }
 

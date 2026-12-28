@@ -8,6 +8,7 @@ import type { Vec2 } from '../sim/core/math';
 import type { SkinRegistry } from '../skins/SkinRegistry';
 import type { StackLibrary } from '../view/stacks/StackLibrary';
 import { MatchView } from '../view/MatchView';
+import { ZOOMS } from '../view/Camera';
 import { Overlay } from '../view/Overlay';
 import { Hud } from '../ui/Hud';
 import { clock } from '../ui/describe';
@@ -27,9 +28,9 @@ export class GameScreen implements InputHost {
   speed = 1;
 
   constructor(private readonly root: HTMLElement, private readonly s: Settings, skins: SkinRegistry, lib: StackLibrary, private readonly audio: Sound, private readonly leave: () => void, seed = Date.now() % 1e6) {
-    const hero = heroById(s.hero); this.match = new Match({ mountain: heroesOf(0), deep: heroesOf(1), seed, playerHero: s.hero, playerTeam: hero.team, allyDifficulty: s.ally, enemyDifficulty: s.enemy }); const me = this.match.player!;
+    const hero = heroById(s.hero); this.match = new Match({ mountain: heroesOf(0), deep: heroesOf(1), seed, playerHero: s.hero, playerTeam: hero.team, allyDifficulty: s.ally, enemyDifficulty: s.enemy, pace: s.pace }); const me = this.match.player!;
     this.match.game.vision.fogFor = me.team; this.view = new MatchView(this.stage, this.match, skins, lib, me.team); this.overlay = new Overlay(this.over, this.view); this.shopper = new Shopper(me); this.skiller = new Skiller(me);
-    root.replaceChildren(this.stage, this.over); this.view.camera.lookAt(me.pos); this.quality = s.detail === 'low' ? 2 : 0; this.resize(); this.warm();
+    root.replaceChildren(this.stage, this.over); this.view.camera.lookAt(me.pos); this.view.camera.zoom = Math.max(0, Math.min(ZOOMS.length - 1, s.zoom)); this.quality = s.detail === 'low' ? 2 : 0; this.resize(); this.warm();
     this.hud = new Hud(this.match, this.view, skins, lib, { cast: (a, self) => { if (!this.blocked) this.input.begin(a, self); }, waystone: () => this.input.useWaystone(), plan: (p) => this.ping(me.pos, p), sound: (n) => this.sound(n), menu: () => this.openMenu(), watch: (u) => { this.input.following = false; if (this.view.canSee(u)) this.view.camera.lookAt(u.pos); } });
     root.append(this.hud.el); this.input = new PlayerInput(this.stage, this.match, this.view, this); this.hud.map.onClick = (p, b, alt, shift) => { if (!this.blocked) this.input.mapClick(p, b, alt, shift); };
     audio.follow(this.match, this.view); this.match.game.events.on('gameOver', () => { this.ended = true; setTimeout(() => this.finish(), 3200); }); window.addEventListener('resize', this.resize); this.raf = requestAnimationFrame(this.loop);
@@ -45,6 +46,7 @@ export class GameScreen implements InputHost {
       this.acc += real * this.speed; let n = 0; while (this.acc >= TICK && n < 8 * Math.max(1, this.speed)) { this.assist(); this.match.step(); this.view.capture(); this.acc -= TICK; n++; } if (this.acc > TICK) this.acc = 0;
       this.input.update(real, innerWidth, innerHeight);
     }
+    if (this.s.zoom !== this.view.camera.zoom) { this.s.zoom = this.view.camera.zoom; save(this.s); }
     this.audio.update(); this.view.render(this.acc / TICK, this.paused ? 0 : real); this.overlay.draw(this.paused ? 0 : real); this.hud.update(real); const over = this.view.hovered; this.stage.className = this.input.aim ? 'cast' : over && over.isEnemyOf(this.match.player!) ? 'foe' : ''; this.frame++;
   };
   private assist(): void { if (this.s.autoBuy) this.shopper.update(TICK); if (this.s.autoSkill) this.skiller.update(); }

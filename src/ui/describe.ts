@@ -5,7 +5,7 @@ import type { ItemDef } from '../sim/items/Item';
 const NAMES: Partial<Record<keyof StatMods, [string, boolean?]>> = {
   str: ['Strength'], agi: ['Agility'], int: ['Intelligence'], maxHp: ['Máu'], maxMana: ['Năng lượng'], hpRegen: ['Hồi máu'], hpRegenPct: ['Hồi máu', true], manaRegen: ['Hồi năng lượng'], armor: ['Giáp'], damage: ['Sát thương'], damagePct: ['Sát thương', true],
   attackSpeed: ['Tốc độ đánh'], attackRange: ['Tầm đánh'], moveSpeed: ['Tốc độ chạy'], moveSpeedPct: ['Tốc độ chạy', true], castRange: ['Tầm dùng chiêu'], spellAmp: ['Sát thương chiêu', true], lifesteal: ['Hút máu', true], spellLifesteal: ['Hút máu từ chiêu', true], block: ['Chặn sát thương'],
-  healAmp: ['Lượng hồi máu', true], magicResist: ['Kháng phép', true], evasion: ['Né tránh', true], cooldownReduction: ['Giảm hồi chiêu', true], statusResist: ['Kháng khống chế', true],
+  healAmp: ['Lượng hồi máu', true], magicResist: ['Kháng phép', true], evasion: ['Né tránh', true], cooldownReduction: ['Giảm hồi chiêu', true], statusResist: ['Kháng khống chế', true], damageTakenPct: ['Sát thương phải nhận', true], vision: ['Tầm nhìn'],
 };
 export const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export function statLines(m: StatMods): string[] { return Object.entries(m).map(([k, v]) => { const [n, pct] = NAMES[k as keyof StatMods] ?? [k]; return `<b>${v > 0 ? '+' : ''}${pct ? Math.round(v * 100) + '%' : v}</b> ${n}`; }); }

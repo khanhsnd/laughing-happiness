@@ -1,15 +1,16 @@
-/** Bot-only matches at full speed. Usage: npm run sim -- [matches] [difficultyA] [difficultyB] [firstSeed] */
+/** Bot-only matches at full speed. Usage: npm run sim -- [matches] [difficultyA] [difficultyB] [firstSeed] [turbo] */
 import { Match } from '../src/sim/Match';
 import { heroesOf } from '../src/sim/heroes';
 import { Team } from '../src/sim/core/types';
 import type { Difficulty } from '../src/sim/ai/Difficulty';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
+const pace = args.includes('turbo') ? 'turbo' : 'normal';
 const [n, a, b, first] = [Number(args[0] ?? 4), (args[1] ?? 'hard') as Difficulty['id'], (args[2] ?? 'hard') as Difficulty['id'], Number(args[3] ?? 1)];
 const verbose = args.includes('-v');
 const lengths: number[] = [], wins = [0, 0];
 for (let seed = first; seed < first + n; seed++) {
-  const m = new Match({ mountain: heroesOf(Team.Mountain), deep: heroesOf(Team.Deep), seed, difficulty: [a, b] }), g = m.game, t0 = Date.now();
+  const m = new Match({ mountain: heroesOf(Team.Mountain), deep: heroesOf(Team.Deep), seed, pace, difficulty: [a, b] }), g = m.game, t0 = Date.now();
   const log: string[] = [], stamp = () => `${(g.time / 60).toFixed(1)}`;
   g.events.on('buildingDestroyed', ({ unit }) => log.push(`${stamp()} ${unit.team ? 'D' : 'M'}-${unit.name.replace('Trụ ', 'T')}${'lane' in unit ? '/' + String(unit.lane) : ''}`));
   g.events.on('announce', ({ text }) => { if (/Turtle/.test(text)) log.push(`${stamp()} ${text}`); });
