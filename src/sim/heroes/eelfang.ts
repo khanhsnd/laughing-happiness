@@ -10,7 +10,7 @@ import type { HeroDef } from '../units/Hero';
 class ShockDash extends Ability {
   readonly def: AbilityDef = {
     id: 'eelfang.dash', name: 'Shock Dash', targeting: 'unit', castRange: [650, 700, 750, 800], castPoint: 0.15, cooldown: [13, 11, 9, 7], manaCost: [60, 65, 70, 75],
-    icon: { glyph: 'dash', color: '#86bda6' }, values: { damage: [80, 130, 180, 230], slow: [0.25, 0.3, 0.35, 0.4] }, description: 'Flashes behind an enemy for {damage} damage and slows it by {slow%} for 2.5s.',
+    icon: { glyph: 'dash', color: '#86bda6' }, values: { damage: [80, 130, 180, 230], slow: [0.25, 0.3, 0.35, 0.4] }, description: 'Lóe ra sau lưng kẻ địch, gây {damage} sát thương và làm chậm {slow%} trong 2,5 giây.',
   };
   cast(t: CastTarget): void {
     const o = this.owner, u = t.unit!, to = toward(u.pos, o.pos, -70);
@@ -24,13 +24,13 @@ class ShockDash extends Ability {
 class InkVeil extends Ability {
   readonly def: AbilityDef = {
     id: 'eelfang.veil', name: 'Ink Veil', targeting: 'none', cooldown: [26, 23, 20, 17], manaCost: [75, 75, 75, 75], icon: { glyph: 'ghost', color: '#4b3455' }, values: { duration: [5, 6.5, 8, 9.5], bonus: [40, 80, 120, 160] },
-    description: 'Vanishes in ink for {duration}s and moves 20% faster. The strike that breaks it deals {bonus} extra damage and silences for 2s.',
+    description: 'Tan vào làn mực trong {duration} giây và chạy nhanh hơn 20%. Đòn đánh phá tàng hình gây thêm {bonus} sát thương và câm lặng 2 giây.',
   };
   cast(): void {
     this.fx('inkVeil', this.owner.pos, { radius: 180 }); this.owner.attacker.cancel();
     this.owner.addModifier({ id: 'inkVeil', name: 'Ink Veil', duration: this.val('duration'), flags: Flag.Invisible, stats: { moveSpeedPct: 0.2 }, visual: 'invisible', hooks: { prepareAttack: (a) => {
       a.bonus.push({ amount: this.val('bonus'), type: 'magical' });
-      this.debuff(a.target, { id: 'inked', name: 'Inked', duration: 2, flags: Flag.Silenced, visual: 'silence' });
+      this.debuff(a.target, { id: 'inked', name: 'Dính mực', duration: 2, flags: Flag.Silenced, visual: 'silence' });
     } } });
   }
   override botCast(c: BotContext): CastTarget | null {
@@ -41,7 +41,7 @@ class InkVeil extends Ability {
 }
 class LiveWire extends Ability {
   readonly def: AbilityDef = {
-    id: 'eelfang.wire', name: 'Live Wire', targeting: 'passive', icon: { glyph: 'bolt', color: '#c0dfc8' }, values: { damage: [50, 80, 110, 140], agi: [4, 8, 12, 16] }, description: 'Grants {agi} agility. Every third hit on the same enemy discharges for {damage} pure damage.',
+    id: 'eelfang.wire', name: 'Live Wire', targeting: 'passive', icon: { glyph: 'bolt', color: '#c0dfc8' }, values: { damage: [50, 80, 110, 140], agi: [4, 8, 12, 16] }, description: 'Tăng {agi} Agility. Cứ đòn thứ ba lên cùng một kẻ địch sẽ phóng điện, gây {damage} sát thương thuần.',
   };
   private last: Unit | null = null; private count = 0;
   cast(): void {}
@@ -57,7 +57,7 @@ class LiveWire extends Ability {
 class ThousandBites extends Ability {
   readonly def: AbilityDef = {
     id: 'eelfang.bites', name: 'Thousand Bites', targeting: 'unit', ultimate: true, castRange: 450, castPoint: 0.25, cooldown: [100, 90, 80], manaCost: [150, 200, 250], piercesImmunity: true, hitsCreeps: false,
-    icon: { glyph: 'fangs', color: '#cf4a2a' }, values: { strikes: [7, 9, 11], damage: [60, 80, 100] }, description: 'Becomes lightning and strikes {strikes} times among nearby enemies. Each deals {damage} damage and counts as an attack. Untouchable meanwhile.',
+    icon: { glyph: 'fangs', color: '#cf4a2a' }, values: { strikes: [7, 9, 11], damage: [60, 80, 100] }, description: 'Hóa thành tia chớp, cắn {strikes} lần vào các kẻ địch xung quanh. Mỗi lần gây {damage} sát thương và tính như một đòn đánh. Không thể bị chạm tới trong lúc đó.',
   };
   cast(t: CastTarget): void {
     const o = this.owner, g = o.game, n = this.val('strikes'); let cur: Unit = t.unit!;
@@ -88,17 +88,17 @@ class ThousandBites extends Ability {
 }
 
 export const eelfang: HeroDef = {
-  id: 'eelfang', name: 'Eelfang', title: 'Current in the Dark', role: 'roamer', team: Team.Deep,
-  lore: 'By the time you see the spark, the eel has already moved.',
+  id: 'eelfang', name: 'Eelfang', title: 'Dòng điện trong bóng tối', role: 'roamer', team: Team.Deep,
+  lore: 'Lúc bạn thấy tia lửa thì con lươn đã đi mất rồi.',
   attributes: { primary: 'agi', str: 20, agi: 24, int: 16, strGain: 2.3, agiGain: 3.1, intGain: 1.7 },
   stats: { damageMin: 24, damageMax: 28, armor: 1, moveSpeed: 315, attackPoint: 0.33 },
   abilities: [() => new ShockDash(), () => new InkVeil(), () => new LiveWire(), () => new ThousandBites()],
   talents: [
-    { level: 10, options: [{ text: '+20 Damage', stats: { damage: 20 } }, { text: '+225 Health', stats: { maxHp: 225 } }] },
-    { level: 15, options: [{ text: '+80 Shock Dash damage', ability: 'eelfang.dash', key: 'damage', amount: 80 }, { text: '+25 Attack Speed', stats: { attackSpeed: 25 } }] },
-    { level: 20, options: [{ text: '+60 Live Wire damage', ability: 'eelfang.wire', key: 'damage', amount: 60 }, { text: '+15% Evasion', stats: { evasion: 0.15 } }] },
-    { level: 25, options: [{ text: '+5 Thousand Bites strikes', ability: 'eelfang.bites', key: 'strikes', amount: 5 }, { text: '-3s Shock Dash cooldown', ability: 'eelfang.dash', key: 'cooldown', amount: -3 }] },
+    { level: 10, options: [{ text: '+20 sát thương', stats: { damage: 20 } }, { text: '+225 máu', stats: { maxHp: 225 } }] },
+    { level: 15, options: [{ text: '+80 sát thương Shock Dash', ability: 'eelfang.dash', key: 'damage', amount: 80 }, { text: '+25 tốc độ đánh', stats: { attackSpeed: 25 } }] },
+    { level: 20, options: [{ text: '+60 sát thương Live Wire', ability: 'eelfang.wire', key: 'damage', amount: 60 }, { text: '+15% né tránh', stats: { evasion: 0.15 } }] },
+    { level: 25, options: [{ text: 'Thousand Bites cắn thêm 5 lần', ability: 'eelfang.bites', key: 'strikes', amount: 5 }, { text: '-3 giây hồi Shock Dash', ability: 'eelfang.dash', key: 'cooldown', amount: -3 }] },
   ],
   skillOrder: ['q', 'e', 'q', 'w', 'q', 'r', 'q', 'e', 'e', 'e', 'w', 'r', 'w', 'w'],
-  itemOrder: ['wraith-band', 'warding-wand', 'phase-boots', 'desolator', 'basher', 'sanctum', 'manta', 'abyssal', 'butterfly'], aggression: 0.8,
+  itemOrder: ['wraith-band', 'warding-wand', 'phase-boots', 'ruin-blade', 'skullcracker', 'sanctum', 'twinblade', 'abyss-hammer', 'mirror-wing'], aggression: 0.8,
 };

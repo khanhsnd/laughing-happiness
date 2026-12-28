@@ -16,7 +16,7 @@ export interface Bounty { goldMin: number; goldMax: number; xp: number }
 export class LaneCreep extends Unit {
   readonly kind = 'creep' as const;
   constructor(game: Game, team: Team, pos: Vec2, readonly role: CreepRole, readonly lane: LaneId, readonly superior: boolean, base: BaseStats, readonly bounty: Bounty, path: Vec2[]) {
-    super(game, { team, pos, name: `${superior ? 'Mega ' : ''}${role[0].toUpperCase()}${role.slice(1)} Creep`, visual: `creep.${SIDE[team]}.${role}`, base, radius: role === 'siege' ? 36 : 20 });
+    super(game, { team, pos, name: `${{ melee: 'Lính cận chiến', ranged: 'Lính đánh xa', siege: 'Xe công thành' }[role]}${superior ? ' tinh nhuệ' : ''}`, visual: `creep.${SIDE[team]}.${role}`, base, radius: role === 'siege' ? 36 : 20 });
     this.controller = new LaneCreepBrain(this, path);
   }
 }
@@ -125,7 +125,7 @@ export class Boss extends Unit {
     this.game.events.emit('fx', { name: 'boss.slam', pos: { ...this.pos }, radius: 380 });
     for (const u of near) {
       this.game.damage({ source: this, target: u, amount: 90 + (this.game.time / 60) * 4, type: 'magical', spell: true });
-      u.addModifier({ id: 'boss.slow', name: 'Slammed', debuff: true, duration: 2.5, source: this, stats: { moveSpeedPct: -0.4, attackSpeed: -50 }, visual: 'slow' });
+      u.addModifier({ id: 'boss.slow', name: 'Bị giáng đòn', debuff: true, duration: 2.5, source: this, stats: { moveSpeedPct: -0.4, attackSpeed: -50 }, visual: 'slow' });
     }
   }
 }

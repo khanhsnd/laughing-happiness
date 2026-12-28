@@ -19,10 +19,8 @@ export interface UnitInit { team: Team; pos: Vec2; name: string; visual: string;
 /** Something that decides what a unit does. Players, bots and creep brains all fit here. */
 export interface Controller { update(dt: number): void }
 
-let nextId = 1;
-
 export abstract class Unit {
-  readonly id = nextId++;
+  readonly id: number;
   abstract readonly kind: UnitKind;
   readonly name: string;
   /** Skin key. The simulation never knows what it points to. */
@@ -47,7 +45,7 @@ export abstract class Unit {
   private flagsCache = -1;
 
   constructor(readonly game: Game, init: UnitInit) {
-    this.team = init.team; this.pos = { ...init.pos }; this.name = init.name; this.visual = init.visual; this.base = init.base;
+    this.id = game.newId(); this.team = init.team; this.pos = { ...init.pos }; this.name = init.name; this.visual = init.visual; this.base = init.base;
     this.radius = init.radius ?? 24; this.level = init.level ?? 1;
     this.facing = init.team === Team.Deep ? Math.PI * 0.75 : -Math.PI / 4;
     this.mover = new Mover(this); this.attacker = new Attacker(this); this.caster = new Caster(this);

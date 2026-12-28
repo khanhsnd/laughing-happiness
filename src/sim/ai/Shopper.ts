@@ -49,7 +49,7 @@ export class Shopper {
       const have = h.inventory.all().filter((i) => i.def.id === id || this.builtFrom(i.def.id, id)).length;
       if (have < seen && !(ITEMS[id].category === 'support' && totalCost(id) < 700 && h.game.time > 900)) return id;
     }
-    return h.gold > 5000 && !h.inventory.owns('travel-boots') && h.inventory.all().some((i) => i.def.id.endsWith('-boots')) ? 'travel-boots' : null;
+    return h.gold > 5000 && !h.inventory.owns('pilgrim-boots') && h.inventory.all().some((i) => i.def.id.endsWith('-boots')) ? 'pilgrim-boots' : null;
   }
   private builtFrom(owned: string, part: string): boolean {
     const r = ITEMS[owned].recipe;

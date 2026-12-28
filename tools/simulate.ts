@@ -11,7 +11,7 @@ const lengths: number[] = [], wins = [0, 0];
 for (let seed = first; seed < first + n; seed++) {
   const m = new Match({ mountain: heroesOf(Team.Mountain), deep: heroesOf(Team.Deep), seed, difficulty: [a, b] }), g = m.game, t0 = Date.now();
   const log: string[] = [], stamp = () => `${(g.time / 60).toFixed(1)}`;
-  g.events.on('buildingDestroyed', ({ unit }) => log.push(`${stamp()} ${unit.team ? 'D' : 'M'}-${unit.name.replace('Tier ', 'T').replace(' Tower', '')}${'lane' in unit ? '/' + String(unit.lane) : ''}`));
+  g.events.on('buildingDestroyed', ({ unit }) => log.push(`${stamp()} ${unit.team ? 'D' : 'M'}-${unit.name.replace('Trụ ', 'T')}${'lane' in unit ? '/' + String(unit.lane) : ''}`));
   g.events.on('announce', ({ text }) => { if (/Turtle/.test(text)) log.push(`${stamp()} ${text}`); });
   const nw: string[] = [], modes: Record<string, number> = {};
   let next = 300;

@@ -9,7 +9,7 @@ class SpineOfTheEarth extends Ability {
   readonly def: AbilityDef = {
     id: 'stonefather.spine', name: 'Spine of the Earth', targeting: 'point', castRange: 1000, radius: 140, castPoint: 0.35, cooldown: [15, 14, 13, 12], manaCost: [100, 110, 120, 130],
     icon: { glyph: 'spikes', color: '#94623a' }, values: { damage: [90, 150, 210, 270], stun: [1.1, 1.4, 1.7, 2] },
-    description: 'A row of stone spikes erupts towards the target point, throwing enemies up for {damage} damage and stunning them for {stun}s.',
+    description: 'Hàng cọc đá trồi lên về phía điểm chọn, hất tung kẻ địch, gây {damage} sát thương và làm choáng {stun} giây.',
   };
   cast(t: CastTarget): void {
     const o = this.owner, d = direction(o.pos, t.point!), from = { ...o.pos }, dmg = this.val('damage'), stun = this.val('stun'), hit = new Set<number>();
@@ -35,7 +35,7 @@ class BronzeSkin extends Ability {
   readonly def: AbilityDef = {
     id: 'stonefather.skin', name: 'Bronze Skin', targeting: 'none', radius: 350, cooldown: [18, 16, 14, 12], manaCost: [70, 80, 90, 100],
     icon: { glyph: 'shield', color: '#c0922f' }, values: { shield: [120, 200, 280, 360], damage: [80, 130, 180, 230] },
-    description: 'Hardens into bronze, absorbing {shield} damage for 8s. When it breaks or ends it bursts for {damage} damage nearby.',
+    description: 'Hóa đồng, chặn {shield} sát thương trong 8 giây. Khi vỡ hoặc hết giờ, lớp đồng nổ ra, gây {damage} sát thương xung quanh.',
   };
   cast(): void {
     const m = this.owner.addModifier({
@@ -56,7 +56,7 @@ class FaultLine extends Ability {
   readonly def: AbilityDef = {
     id: 'stonefather.fault', name: 'Fault Line', targeting: 'point', castRange: 800, radius: 300, castPoint: 0.3, cooldown: [14, 13, 12, 11], manaCost: [90, 100, 110, 120],
     icon: { glyph: 'lava', color: '#cf4a2a' }, values: { damage: [30, 50, 70, 90], slow: [0.24, 0.3, 0.36, 0.42] },
-    description: 'Splits the ground into burning cracks for 5s. Enemies inside take {damage} damage each second and move {slow%} slower.',
+    description: 'Nứt đất thành khe dung nham trong 5 giây. Kẻ địch bên trong chịu {damage} sát thương mỗi giây và bị chậm {slow%}.',
   };
   cast(t: CastTarget): void {
     this.owner.game.spawnZone({
@@ -70,7 +70,7 @@ class MountainsWrath extends Ability {
   readonly def: AbilityDef = {
     id: 'stonefather.wrath', name: "Mountain's Wrath", targeting: 'point', ultimate: true, castRange: 1000, radius: 475, castPoint: 0.2, cooldown: [110, 95, 80], manaCost: [150, 200, 250], piercesImmunity: true,
     icon: { glyph: 'mountain', color: '#e6bf55' }, values: { damage: [250, 375, 500], stun: [1.6, 2, 2.4] },
-    description: 'Leaps to the target point and lands like a falling peak: {damage} damage and a {stun}s stun to everyone near. Works through magic immunity.',
+    description: 'Nhảy tới điểm chọn và giáng xuống như núi đổ: gây {damage} sát thương và làm choáng {stun} giây mọi kẻ địch gần đó. Xuyên miễn nhiễm phép.',
   };
   cast(t: CastTarget): void {
     const o = this.owner;
@@ -84,17 +84,17 @@ class MountainsWrath extends Ability {
 }
 
 export const stonefather: HeroDef = {
-  id: 'stonefather', name: 'Stonefather', title: 'Peak That Walks', role: 'offlane', team: Team.Mountain,
-  lore: 'The first mountain grew tired of watching. It stood up, and picked up a hammer.',
+  id: 'stonefather', name: 'Stonefather', title: 'Ngọn núi biết đi', role: 'offlane', team: Team.Mountain,
+  lore: 'Ngọn núi đầu tiên chán đứng nhìn. Nó đứng dậy, và nhặt một cây búa.',
   attributes: { primary: 'str', str: 25, agi: 14, int: 17, strGain: 3.4, agiGain: 1.4, intGain: 1.8 },
   stats: { damageMin: 27, damageMax: 35, armor: 2.5, moveSpeed: 305, attackPoint: 0.45 },
   abilities: [() => new SpineOfTheEarth(), () => new BronzeSkin(), () => new FaultLine(), () => new MountainsWrath()],
   talents: [
-    { level: 10, options: [{ text: '+6 Armor', stats: { armor: 6 } }, { text: '+250 Health', stats: { maxHp: 250 } }] },
-    { level: 15, options: [{ text: '+150 Bronze Skin shield', ability: 'stonefather.skin', key: 'shield', amount: 150 }, { text: '+40 Fault Line damage', ability: 'stonefather.fault', key: 'damage', amount: 40 }] },
-    { level: 20, options: [{ text: '+0.6s Spine stun', ability: 'stonefather.spine', key: 'stun', amount: 0.6 }, { text: '+45 Damage', stats: { damage: 45 } }] },
-    { level: 25, options: [{ text: "-35s Mountain's Wrath cooldown", ability: 'stonefather.wrath', key: 'cooldown', amount: -35 }, { text: "+250 Mountain's Wrath damage", ability: 'stonefather.wrath', key: 'damage', amount: 250 }] },
+    { level: 10, options: [{ text: '+6 giáp', stats: { armor: 6 } }, { text: '+250 máu', stats: { maxHp: 250 } }] },
+    { level: 15, options: [{ text: '+150 lá chắn Bronze Skin', ability: 'stonefather.skin', key: 'shield', amount: 150 }, { text: '+40 sát thương Fault Line', ability: 'stonefather.fault', key: 'damage', amount: 40 }] },
+    { level: 20, options: [{ text: '+0,6 giây choáng của cọc đá', ability: 'stonefather.spine', key: 'stun', amount: 0.6 }, { text: '+45 sát thương', stats: { damage: 45 } }] },
+    { level: 25, options: [{ text: "-35 giây hồi chiêu cuối", ability: 'stonefather.wrath', key: 'cooldown', amount: -35 }, { text: "+250 sát thương chiêu cuối", ability: 'stonefather.wrath', key: 'damage', amount: 250 }] },
   ],
   skillOrder: ['q', 'w', 'q', 'e', 'q', 'r', 'q', 'w', 'w', 'w', 'e', 'r', 'e', 'e'],
-  itemOrder: ['bracer', 'phase-boots', 'vanguard', 'blink', 'blademail', 'sanctum', 'assault', 'heart', 'shiva'], aggression: 0.65,
+  itemOrder: ['bracer', 'phase-boots', 'vanguard', 'blink', 'thorn-mail', 'sanctum', 'siege-plate', 'heart', 'frost-mantle'], aggression: 0.65,
 };

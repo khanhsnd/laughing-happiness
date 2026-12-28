@@ -64,17 +64,17 @@ export abstract class Ability {
 
   /** Why this target is not allowed, or null when it is. */
   rejects(t: CastTarget): string | null {
-    if (this.def.targeting === 'point' && !t.point) return 'Choose a point';
+    if (this.def.targeting === 'point' && !t.point) return 'Hãy chọn một điểm';
     if (this.def.targeting !== 'unit') return null;
     const u = t.unit;
-    if (!u || !u.alive || !u.targetable) return 'Choose a target';
+    if (!u || !u.alive || !u.targetable) return 'Hãy chọn mục tiêu';
     const enemy = u.isEnemyOf(this.owner);
-    if (this.affects === 'enemy' && !enemy) return 'Must target an enemy';
-    if (this.affects === 'ally' && enemy) return 'Must target an ally';
-    if (u.isStructure || u.kind === 'ward') return 'Cannot target that';
-    if (this.def.hitsCreeps === false && u.kind !== 'hero') return 'Heroes only';
-    if (enemy && u.hasFlag(Flag.MagicImmune) && !this.def.piercesImmunity) return 'Target is immune to magic';
-    if (enemy && !this.owner.game.vision.canSee(this.owner.team, u)) return 'Target is not visible';
+    if (this.affects === 'enemy' && !enemy) return 'Phải nhắm vào kẻ địch';
+    if (this.affects === 'ally' && enemy) return 'Phải nhắm vào đồng đội';
+    if (u.isStructure || u.kind === 'ward') return 'Không nhắm vào đó được';
+    if (this.def.hitsCreeps === false && u.kind !== 'hero') return 'Chỉ dùng lên tướng';
+    if (enemy && u.hasFlag(Flag.MagicImmune) && !this.def.piercesImmunity) return 'Mục tiêu đang miễn nhiễm phép';
+    if (enemy && !this.owner.game.vision.canSee(this.owner.team, u)) return 'Không nhìn thấy mục tiêu';
     return null;
   }
 
@@ -116,7 +116,7 @@ export abstract class Ability {
   protected debuff(target: Unit, spec: ModifierSpec): Modifier | null {
     return target.addModifier({ debuff: true, source: this.owner, piercesImmunity: this.def.piercesImmunity, ...spec });
   }
-  protected stun(target: Unit, duration: number): void { this.debuff(target, { id: 'stun', name: 'Stunned', duration, flags: Flag.Stunned, visual: 'stun' }); }
+  protected stun(target: Unit, duration: number): void { this.debuff(target, { id: 'stun', name: 'Choáng', duration, flags: Flag.Stunned, visual: 'stun' }); }
   protected slow(target: Unit, pct: number, duration: number, id = this.def.id + ':slow'): void {
     this.debuff(target, { id, name: 'Slowed', duration, stats: { moveSpeedPct: -pct }, visual: 'slow' });
   }

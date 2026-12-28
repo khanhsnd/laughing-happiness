@@ -3,13 +3,13 @@ import { Hero, XP_TABLE } from '../units/Hero';
 import { Boss, LaneCreep, NeutralCreep } from '../units/Creep';
 import { Barracks, Tower } from '../units/Building';
 import type { Unit } from '../units/Unit';
-import { Team, TEAM_NAMES } from '../core/types';
+import { LANE_NAMES, Team, TEAM_NAMES } from '../core/types';
 import { dist } from '../core/math';
 import type { System } from './System';
 
 const XP_RANGE = 1500;
-const STREAKS = ['', '', '', 'is on a killing spree', 'is dominating', 'is unstoppable', 'is wicked', 'is monstrous', 'is godlike', 'is beyond godlike'];
-const MULTI = ['', '', 'Double Kill', 'Triple Kill', 'Ultra Kill', 'Rampage'];
+const STREAKS = ['', '', '', 'đang khát máu', 'đang thống trị', 'không ai cản nổi', 'quá tàn bạo', 'như quái vật', 'như thần', 'vượt cả thần'];
+const MULTI = ['', '', 'hạ liền 2 mạng', 'hạ liền 3 mạng', 'hạ liền 4 mạng', 'quét sạch 5 mạng'];
 
 /** Gold and experience: who gets what when something dies. */
 export class Economy implements System {
@@ -83,9 +83,9 @@ export class Economy implements System {
     victim.score.streak = 0;
     victim.respawnIn = this.respawnTime(victim);
     g.events.emit('heroKilled', { victim, killer: killerHero ?? killer, assists: [...assists], gold, firstBlood: !this.firstBlood && killerHero !== null, streakEnded });
-    if (killerHero && !this.firstBlood) { this.firstBlood = true; g.events.emit('announce', { text: `${killerHero.name} has drawn first blood`, team: killerHero.team, tone: 'epic' }); }
+    if (killerHero && !this.firstBlood) this.firstBlood = true;
     const others = g.heroes.filter((h) => h.team === victim.team);
-    if (others.every((h) => !h.alive)) g.events.emit('announce', { text: `${TEAM_NAMES[victim.team]} has been wiped out`, team: foe, tone: 'epic' });
+    if (others.every((h) => !h.alive)) g.events.emit('announce', { text: `${TEAM_NAMES[victim.team]} bị quét sạch`, team: foe, tone: 'epic' });
   }
 
   respawnTime(h: Hero): number {
@@ -96,7 +96,7 @@ export class Economy implements System {
   private callOut(k: Hero): void {
     const g = this.game, m = this.multi.get(k), chain = m && g.time - m.at < 18 ? m.count + 1 : 1;
     this.multi.set(k, { count: chain, at: g.time });
-    if (chain >= 2) g.events.emit('announce', { text: `${k.name}: ${MULTI[Math.min(5, chain)]}`, team: k.team, tone: 'epic' });
+    if (chain >= 2) g.events.emit('announce', { text: `${k.name} ${MULTI[Math.min(5, chain)]}`, team: k.team, tone: 'epic' });
     else if (k.score.streak >= 3) g.events.emit('announce', { text: `${k.name} ${STREAKS[Math.min(9, k.score.streak)]}`, team: k.team, tone: 'neutral' });
   }
 
@@ -106,10 +106,10 @@ export class Economy implements System {
       const team = [90, 110, 130, 150][unit.tier - 1] * (denied ? 0.5 : 1);
       for (const h of g.heroes) if (h.team === foe) { h.earn(team); g.events.emit('gold', { hero: h, amount: team, pos: h.pos, reason: 'building' }); }
       if (killer instanceof Hero && !denied) killer.earn(150);
-      g.events.emit('announce', { text: `${TEAM_NAMES[unit.team]} has lost a tower${denied ? ' (denied)' : unit.lane === 'base' ? '' : ` in the ${unit.lane} lane`}`, team: foe, tone: 'neutral' });
+      g.events.emit('announce', { text: `${TEAM_NAMES[unit.team]} mất trụ${denied ? ' (tự phá)' : unit.lane === 'base' ? ' nhà' : ` ${LANE_NAMES[unit.lane]}`}`, team: foe, tone: 'neutral' });
     } else if (unit instanceof Barracks) {
       for (const h of g.heroes) if (h.team === foe) h.earn(unit.ranged ? 100 : 155);
-      g.events.emit('announce', { text: `${TEAM_NAMES[unit.team]} has lost its ${unit.lane} ${unit.ranged ? 'ranged' : 'melee'} barracks`, team: foe, tone: 'epic' });
+      g.events.emit('announce', { text: `${TEAM_NAMES[unit.team]} mất nhà lính ${unit.ranged ? 'đánh xa' : 'cận chiến'} ${LANE_NAMES[unit.lane]}`, team: foe, tone: 'epic' });
     }
   }
 }

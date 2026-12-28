@@ -161,7 +161,7 @@ export class Hero extends Unit {
     if (this.alive || this.buybackIn > 0 || this.gold < this.buybackCost) return false;
     this.gold -= this.buybackCost; this.buybackIn = 480;
     this.respawn();
-    this.game.events.emit('announce', { text: `${this.name} has bought back into battle`, team: this.team, tone: 'neutral' });
+    this.game.events.emit('announce', { text: `${this.name} vừa chuộc mạng trở lại`, team: this.team, tone: 'neutral' });
     return true;
   }
 

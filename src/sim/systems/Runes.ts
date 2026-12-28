@@ -9,11 +9,11 @@ export type RuneType = 'bounty' | 'haste' | 'fury' | 'renewal' | 'shroud' | 'arc
 export interface Rune { id: number; type: RuneType; pos: Vec2 }
 
 const POWER: Record<Exclude<RuneType, 'bounty'>, { name: string; mod: ModifierSpec }> = {
-  haste: { name: 'Haste', mod: { id: 'rune.haste', name: 'Haste', duration: 22, stats: { moveSpeed: 250 }, visual: 'haste' } },
-  fury: { name: 'Fury', mod: { id: 'rune.fury', name: 'Fury: +80% damage', duration: 45, stats: { damagePct: 0.8, spellAmp: 0.15 }, visual: 'fury' } },
-  renewal: { name: 'Renewal', mod: { id: 'rune.renewal', name: 'Renewal', duration: 25, stats: { hpRegenPct: 0.05, manaRegen: 35 }, visual: 'renewal' } },
-  shroud: { name: 'Shroud', mod: { id: 'rune.shroud', name: 'Shroud: unseen', duration: 45, flags: Flag.Invisible, visual: 'invisible' } },
-  arcane: { name: 'Arcane', mod: { id: 'rune.arcane', name: 'Arcane', duration: 50, stats: { cooldownReduction: 0.3, spellAmp: 0.1 }, visual: 'arcane' } },
+  haste: { name: 'Thần Tốc', mod: { id: 'rune.haste', name: 'Thần Tốc', duration: 22, stats: { moveSpeed: 250 }, visual: 'haste' } },
+  fury: { name: 'Cuồng Nộ', mod: { id: 'rune.fury', name: 'Cuồng Nộ: +80% sát thương', duration: 45, stats: { damagePct: 0.8, spellAmp: 0.15 }, visual: 'fury' } },
+  renewal: { name: 'Hồi Phục', mod: { id: 'rune.renewal', name: 'Hồi Phục', duration: 25, stats: { hpRegenPct: 0.05, manaRegen: 35 }, visual: 'renewal' } },
+  shroud: { name: 'Ẩn Thân', mod: { id: 'rune.shroud', name: 'Ẩn Thân: tàng hình', duration: 45, flags: Flag.Invisible, visual: 'invisible' } },
+  arcane: { name: 'Bí Thuật', mod: { id: 'rune.arcane', name: 'Bí Thuật', duration: 50, stats: { cooldownReduction: 0.3, spellAmp: 0.1 }, visual: 'arcane' } },
 };
 
 /** River runes: income for the whole team, or a power for whoever arrives first. */
@@ -48,6 +48,6 @@ export class Runes implements System {
       return;
     }
     h.addModifier({ dispellable: true, ...POWER[r.type].mod });
-    g.events.emit('announce', { text: `${h.name} has taken a rune of ${POWER[r.type].name}`, team: h.team, tone: h.team === Team.Neutral ? 'neutral' : 'good' });
+    g.events.emit('announce', { text: `${h.name} nhặt được ngọc ${POWER[r.type].name}`, team: h.team, tone: h.team === Team.Neutral ? 'neutral' : 'good' });
   }
 }

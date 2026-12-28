@@ -2,7 +2,7 @@ import { EventBus } from './core/EventBus';
 import { NavGrid } from './core/NavGrid';
 import { SpatialHash } from './core/SpatialHash';
 import { Rng, type Vec2 } from './core/math';
-import { Team } from './core/types';
+import { Team, TEAM_NAMES } from './core/types';
 import { dealDamage, type DamageSpec } from './combat/damage';
 import { Projectile, type ProjectileSpec } from './combat/Projectile';
 import { Zone, type ZoneSpec } from './combat/Zone';
@@ -15,6 +15,7 @@ import { NeutralCreep } from './units/Creep';
 import type { Unit } from './units/Unit';
 import { BossLair } from './systems/BossLair';
 import { Economy } from './systems/Economy';
+import { Echoes } from './systems/Echoes';
 import { Jungle } from './systems/Jungle';
 import { Runes } from './systems/Runes';
 import { Shop } from './systems/Shop';
@@ -59,6 +60,10 @@ export class Game {
   private readonly hash: SpatialHash;
   private readonly delayed: { at: number; fn: () => void }[] = [];
 
+  private lastId = 0;
+  /** Counted per match, so the same seed always plays out the same way. */
+  newId(): number { return ++this.lastId; }
+
   constructor(config: MatchConfig) {
     this.map = config.map ?? new RiverCrossing();
     this.rng = new Rng(config.seed ?? 1);
@@ -66,7 +71,7 @@ export class Game {
     this.hash = new SpatialHash(this.map.half);
     this.vision = new Vision(this);
     this.waves = new WaveSpawner(this); this.jungle = new Jungle(this); this.lair = new BossLair(this); this.runes = new Runes(this); this.shop = new Shop(this);
-    this.systems = [this.waves, this.jungle, this.lair, this.runes, this.shop, new Economy(this)];
+    this.systems = [this.waves, this.jungle, this.lair, this.runes, this.shop, new Economy(this), new Echoes(this)];
     this.buildBases();
     for (const [team, defs] of [[Team.Mountain, config.mountain], [Team.Deep, config.deep]] as const) {
       const f = this.map.fountains[team];
@@ -122,7 +127,7 @@ export class Game {
     if (team === Team.Neutral || this.time < this.glyphReadyAt[team]) return false;
     this.glyphReadyAt[team] = this.time + 300;
     for (const b of [...this.towers, ...this.barracks, ...this.ancients]) if (b.team === team) b.fortifiedUntil = this.time + 6;
-    this.events.emit('announce', { text: `${team === Team.Mountain ? 'The Mountain' : 'The Deep'} has fortified its buildings`, team, tone: 'neutral' });
+    this.events.emit('announce', { text: `${TEAM_NAMES[team]} vừa gia cố công trình`, team, tone: 'neutral' });
     return true;
   }
 

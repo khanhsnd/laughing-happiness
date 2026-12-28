@@ -10,7 +10,7 @@ export class Ward extends Unit {
   readonly kind = 'ward' as const;
   private life: number;
   constructor(game: Game, team: Team, pos: Vec2, readonly seer: boolean) {
-    super(game, { team, pos, name: seer ? 'Seer Totem' : 'Watcher Totem', visual: `ward.${SIDE[team]}.${seer ? 'seer' : 'watcher'}`, radius: 15,
+    super(game, { team, pos, name: seer ? 'Mắt soi tàng hình' : 'Mắt canh', visual: `ward.${SIDE[team]}.${seer ? 'seer' : 'watcher'}`, radius: 15,
       base: { ...CREEP_BASE, maxHp: 200, armor: 0, hpRegen: 0, moveSpeed: 0, dayVision: seer ? 200 : 1600, nightVision: seer ? 200 : 1600 } });
     this.life = seer ? 420 : 360;
     this.addModifier({ id: 'ward', flags: Flag.Invisible | Flag.Phased, dispellable: false }, true);

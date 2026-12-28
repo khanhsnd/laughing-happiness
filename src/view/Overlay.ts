@@ -12,8 +12,8 @@ export class Overlay {
   constructor(readonly canvas: HTMLCanvasElement, private readonly view: MatchView) {
     this.x = canvas.getContext('2d')!; const ev = view.match.game.events, me = view.match.player;
     ev.on('damage', ({ target, source, amount, type, crit }) => { if (!me || amount < 1) return; if (source === me && target !== me) this.pop(target, String(Math.round(amount)) + (crit ? '!' : ''), crit ? '#ff5a3c' : type === 'physical' ? '#f6ecd2' : type === 'pure' ? '#ffe08a' : '#8fd0ff', crit ? 34 : 22); else if (target === me && amount > 25) this.pop(target, `-${Math.round(amount)}`, '#cf4a2a', 22); });
-    ev.on('heal', ({ target, amount }) => { if (target === me && amount > 15) this.pop(target, `+${Math.round(amount)}`, '#c8ff7a', 22); }); ev.on('miss', ({ target, source }) => { if (source === me || target === me) this.pop(target, 'miss', '#aca491', 22); });
-    ev.on('gold', ({ hero, amount, pos }) => { if (hero === me && amount >= 5) this.pops.push({ text: `+${Math.round(amount)}`, x: pos.x / 80, y: 1.6, z: pos.y / 80, age: 0, life: 1.1, color: '#ffe08a', size: 24, vx: 0 }); }); ev.on('deny', ({ unit }) => this.pop(unit, 'denied', '#d59bff', 22));
+    ev.on('heal', ({ target, amount }) => { if (target === me && amount > 15) this.pop(target, `+${Math.round(amount)}`, '#c8ff7a', 22); }); ev.on('miss', ({ target, source }) => { if (source === me || target === me) this.pop(target, 'trượt', '#aca491', 22); });
+    ev.on('gold', ({ hero, amount, pos }) => { if (hero === me && amount >= 5) this.pops.push({ text: `+${Math.round(amount)}`, x: pos.x / 80, y: 1.6, z: pos.y / 80, age: 0, life: 1.1, color: '#ffe08a', size: 24, vx: 0 }); }); ev.on('deny', ({ unit }) => this.pop(unit, 'từ chối', '#d59bff', 22));
   }
   private pop(u: Unit, text: string, color: string, size: number): void { const v = this.view.units.get(u.id); if (!v?.onScreen || this.pops.length > 60) return; this.pops.push({ text, x: v.x + (Math.random() - 0.5) * 0.7, y: v.top * 0.7, z: v.z, age: 0, life: 0.85, color, size, vx: (Math.random() - 0.5) * 1.2 }); }
 
@@ -30,8 +30,8 @@ export class Overlay {
       rect(X - 1, Y - 1, w + 2, h + 2 + (hero ? 2 : 0), INKS.back); rect(X, Y, Math.max(1, w * share), h, color);
       if (h > 2) { x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(Math.round(X) * s, Math.round(Y) * s, Math.round(w * share) * s, s); x.fillStyle = 'rgba(13,11,16,.75)'; const step = u.stats.maxHp > 5000 ? 1000 : 250; for (let k = step; k < u.hp; k += step) x.fillRect(Math.round(X + (w * k) / u.stats.maxHp) * s, Math.round(Y) * s, s * (k % 1000 === 0 ? 1 : 0.5), h * s); }
       if (hero) {
-        rect(X, Y + h, w * (u.mana / Math.max(1, u.stats.maxMana)), 1, INKS.mana); const L = (u as Hero).level; rect(X - 10, Y - 1, 9, 7, INKS.back); x.font = `${7 * s}px VT323`; x.fillStyle = '#e6bf55'; x.fillText(String(L), Math.round(X - 5.5) * s, Math.round(Y + 2.8) * s);
-        x.font = `${Math.round(8 * s)}px VT323`; this.label(u === me ? 'You' : u.name, p.x * s, (Y - 6) * s, ally ? '#eedcb0' : '#ec7d3e');
+        rect(X, Y + h, w * Math.min(1, u.mana / Math.max(1, u.stats.maxMana)), 1, INKS.mana); const L = (u as Hero).level; rect(X - 10, Y - 1, 9, 7, INKS.back); x.font = `${7 * s}px VT323`; x.fillStyle = '#e6bf55'; x.fillText(String(L), Math.round(X - 5.5) * s, Math.round(Y + 2.8) * s);
+        x.font = `${Math.round(8 * s)}px VT323`; this.label(u === me ? 'Bạn' : u.name, p.x * s, (Y - 6) * s, ally ? '#eedcb0' : '#ec7d3e');
         const ch = u.caster.channel; if (ch) { rect(X, Y + h + 3, w, 2, INKS.back); rect(X, Y + h + 3, w * (ch.elapsed / ch.total), 2, '#e6bf55'); }
       }
     }

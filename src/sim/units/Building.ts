@@ -54,7 +54,7 @@ export class Tower extends Building {
   readonly kind = 'tower' as const;
   constructor(game: Game, team: Team, pos: Vec2, readonly lane: LaneId | 'base', readonly tier: 1 | 2 | 3 | 4, guards: Building[]) {
     const t = TOWER[tier - 1];
-    super(game, team, pos, `Tier ${tier} Tower`, `tower.${SIDE[team]}`, {
+    super(game, team, pos, `Trụ ${tier}`, `tower.${SIDE[team]}`, {
       maxHp: t.hp, armor: t.armor, damageMin: t.dmg, damageMax: t.dmg + 10, attackRange: 700, projectileSpeed: 900, bat: 1,
     }, 110, guards);
     this.controller = new TowerBrain(this);
@@ -88,7 +88,7 @@ class TowerBrain implements Controller {
 export class Barracks extends Building {
   readonly kind = 'barracks' as const;
   constructor(game: Game, team: Team, pos: Vec2, readonly lane: LaneId, readonly ranged: boolean, guards: Building[]) {
-    super(game, team, pos, ranged ? 'Ranged Barracks' : 'Melee Barracks', `barracks.${SIDE[team]}.${ranged ? 'ranged' : 'melee'}`, { maxHp: ranged ? 1300 : 2200, armor: ranged ? 9 : 15 }, 130, guards);
+    super(game, team, pos, ranged ? 'Nhà lính đánh xa' : 'Nhà lính cận chiến', `barracks.${SIDE[team]}.${ranged ? 'ranged' : 'melee'}`, { maxHp: ranged ? 1300 : 2200, armor: ranged ? 9 : 15 }, 130, guards);
   }
   protected override get backdoorSafe(): boolean { return true; }
 }
@@ -96,7 +96,7 @@ export class Barracks extends Building {
 export class Ancient extends Building {
   readonly kind = 'ancient' as const;
   constructor(game: Game, team: Team, pos: Vec2, guards: Building[]) {
-    super(game, team, pos, 'Ancient', `ancient.${SIDE[team]}`, { maxHp: 4500, armor: 13 }, 260, guards);
+    super(game, team, pos, 'Nhà chính', `ancient.${SIDE[team]}`, { maxHp: 4500, armor: 13 }, 260, guards);
   }
   protected override get backdoorSafe(): boolean { return true; }
   /** Both inner towers must fall first. */
@@ -106,7 +106,7 @@ export class Ancient extends Building {
 export class Fountain extends Building {
   readonly kind = 'fountain' as const;
   constructor(game: Game, team: Team, pos: Vec2) {
-    super(game, team, pos, 'Fountain', `fountain.${SIDE[team]}`, { maxHp: 9999, damageMin: 260, damageMax: 280, attackRange: 1150, projectileSpeed: 1600, bat: 0.18, armor: 90 }, 150);
+    super(game, team, pos, 'Bệ hồi máu', `fountain.${SIDE[team]}`, { maxHp: 9999, damageMin: 260, damageMax: 280, attackRange: 1150, projectileSpeed: 1600, bat: 0.18, armor: 90 }, 150);
     this.controller = { update: () => this.guard() };
   }
   override get vulnerable(): boolean { return false; }

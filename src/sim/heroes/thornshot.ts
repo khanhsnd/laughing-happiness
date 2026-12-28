@@ -9,7 +9,7 @@ import type { HeroDef } from '../units/Hero';
 class PiercingThorn extends Ability {
   readonly def: AbilityDef = {
     id: 'thornshot.pierce', name: 'Piercing Thorn', targeting: 'point', castRange: 1500, radius: 100, castPoint: 0.5, cooldown: [12, 11, 10, 9], manaCost: [90, 100, 110, 120],
-    icon: { glyph: 'arrow', color: '#9ba066' }, values: { damage: [100, 165, 230, 295] }, description: 'Draws deep and shoots through everything within 1700 units for {damage} damage. Each unit hit weakens the next hit by 10%.',
+    icon: { glyph: 'arrow', color: '#9ba066' }, values: { damage: [100, 165, 230, 295] }, description: 'Kéo căng nỏ và bắn xuyên mọi thứ trong tầm 1700, gây {damage} sát thương. Mỗi mục tiêu bị xuyên làm giảm 10% sát thương lên mục tiêu sau.',
   };
   cast(t: CastTarget): void {
     const o = this.owner; let k = 1;
@@ -25,7 +25,7 @@ class PiercingThorn extends Ability {
 class BriarSnare extends Ability {
   readonly def: AbilityDef = {
     id: 'thornshot.snare', name: 'Briar Snare', targeting: 'point', castRange: 900, radius: 200, castPoint: 0.25, cooldown: [16, 15, 14, 13], manaCost: [80, 80, 80, 80],
-    icon: { glyph: 'net', color: '#4c5530' }, values: { root: [1.5, 1.9, 2.3, 2.7], damage: [60, 100, 140, 180] }, description: 'Throws a snare. Enemies in the area are rooted for {root}s and take {damage} damage over that time.',
+    icon: { glyph: 'net', color: '#4c5530' }, values: { root: [1.5, 1.9, 2.3, 2.7], damage: [60, 100, 140, 180] }, description: 'Ném bẫy gai. Kẻ địch trong vùng bị trói {root} giây và chịu {damage} sát thương trong thời gian đó.',
   };
   cast(t: CastTarget): void {
     const o = this.owner, d = dist(o.pos, t.point!), at = { ...t.point! };
@@ -37,12 +37,12 @@ class BriarSnare extends Ability {
 /** Holds a unit in place and hurts it over the duration. Shared with Rootcaller. */
 export function root(a: Ability, u: Parameters<Ability['owner']['isEnemyOf']>[0], seconds: number, damage: number): void {
   const ticks = Math.max(1, Math.round(seconds / 0.5));
-  u.addModifier({ id: 'root', name: 'Rooted', debuff: true, duration: seconds, source: a.owner, flags: Flag.Rooted, interval: 0.5, visual: 'root', hooks: { tick: (m) => { a.owner.game.damage({ source: a.owner, target: m.owner, amount: damage / ticks, type: 'magical', spell: true }); } } });
+  u.addModifier({ id: 'root', name: 'Trói chân', debuff: true, duration: seconds, source: a.owner, flags: Flag.Rooted, interval: 0.5, visual: 'root', hooks: { tick: (m) => { a.owner.game.damage({ source: a.owner, target: m.owner, amount: damage / ticks, type: 'magical', spell: true }); } } });
 }
 class HuntersEye extends Ability {
   readonly def: AbilityDef = {
     id: 'thornshot.eye', name: "Hunter's Eye", targeting: 'passive', icon: { glyph: 'eye', color: '#d8b47c' }, values: { chance: [0.15, 0.2, 0.25, 0.3], crit: [1.5, 1.7, 1.9, 2.1] },
-    description: '{chance%} chance for an arrow to find a weak spot, dealing {crit%} damage.',
+    description: '{chance%} cơ hội mũi tên trúng chỗ hiểm, gây {crit%} sát thương.',
   };
   cast(): void {}
   protected override intrinsic(): ModifierSpec { return { id: 'huntersEye', name: "Hunter's Eye", icon: 'eye', hooks: { prepareAttack: (a, m) => { if (!a.target.isStructure && m.owner.game.rng.chance(this.val('chance'))) a.crit = Math.max(a.crit, this.val('crit')); } } }; }
@@ -50,7 +50,7 @@ class HuntersEye extends Ability {
 class RainOfThorns extends Ability {
   readonly def: AbilityDef = {
     id: 'thornshot.rain', name: 'Rain of Thorns', targeting: 'none', ultimate: true, cooldown: [80, 70, 60], manaCost: [150, 200, 250], icon: { glyph: 'rain', color: '#e6bf55' }, values: { duration: [8, 9, 10], targets: [3, 4, 5], bonus: [20, 40, 60] },
-    description: 'For {duration}s every shot also looses arrows at {targets} more enemies, with +150 range and +{bonus} attack speed.',
+    description: 'Trong {duration} giây, mỗi phát bắn kèm tên vào {targets} kẻ địch nữa, thêm 150 tầm đánh và {bonus} tốc độ đánh.',
   };
   cast(): void {
     this.fx('thornAura', this.owner.pos, { duration: 1 });
@@ -64,17 +64,17 @@ class RainOfThorns extends Ability {
 }
 
 export const thornshot: HeroDef = {
-  id: 'thornshot', name: 'Thornshot', title: 'The Patient Bow', role: 'carry', team: Team.Mountain,
-  lore: 'He has missed exactly once. He still visits the grave.',
+  id: 'thornshot', name: 'Thornshot', title: 'Cây nỏ kiên nhẫn', role: 'carry', team: Team.Mountain,
+  lore: 'Ông mới bắn trượt đúng một lần. Ông vẫn đi thăm ngôi mộ ấy.',
   attributes: { primary: 'agi', str: 18, agi: 26, int: 15, strGain: 2.1, agiGain: 3.4, intGain: 1.5 },
   stats: { damageMin: 23, damageMax: 30, armor: -0.5, moveSpeed: 295, attackRange: 625, projectileSpeed: 1400, attackPoint: 0.4 },
   abilities: [() => new PiercingThorn(), () => new BriarSnare(), () => new HuntersEye(), () => new RainOfThorns()],
   talents: [
-    { level: 10, options: [{ text: '+20 Attack Speed', stats: { attackSpeed: 20 } }, { text: '+200 Health', stats: { maxHp: 200 } }] },
-    { level: 15, options: [{ text: '+75 Attack Range', stats: { attackRange: 75 } }, { text: '+100 Piercing Thorn damage', ability: 'thornshot.pierce', key: 'damage', amount: 100 }] },
-    { level: 20, options: [{ text: '+15% Lifesteal', stats: { lifesteal: 0.15 } }, { text: '+0.8s Briar Snare', ability: 'thornshot.snare', key: 'root', amount: 0.8 }] },
-    { level: 25, options: [{ text: '+25 Agility', stats: { agi: 25 } }, { text: "+0.6 Hunter's Eye multiplier", ability: 'thornshot.eye', key: 'crit', amount: 0.6 }] },
+    { level: 10, options: [{ text: '+20 tốc độ đánh', stats: { attackSpeed: 20 } }, { text: '+200 máu', stats: { maxHp: 200 } }] },
+    { level: 15, options: [{ text: '+75 tầm đánh', stats: { attackRange: 75 } }, { text: '+100 sát thương Piercing Thorn', ability: 'thornshot.pierce', key: 'damage', amount: 100 }] },
+    { level: 20, options: [{ text: '+15% hút máu', stats: { lifesteal: 0.15 } }, { text: 'Briar Snare trói thêm 0,8 giây', ability: 'thornshot.snare', key: 'root', amount: 0.8 }] },
+    { level: 25, options: [{ text: '+25 nhanh nhẹn', stats: { agi: 25 } }, { text: "+60% sát thương chỗ hiểm", ability: 'thornshot.eye', key: 'crit', amount: 0.6 }] },
   ],
   skillOrder: ['q', 'e', 'w', 'e', 'e', 'r', 'e', 'q', 'q', 'q', 'w', 'r', 'w', 'w'],
-  itemOrder: ['wraith-band', 'wraith-band', 'tread-boots', 'maelstrom', 'dragon-lance', 'sanctum', 'daedal', 'mjollnir', 'butterfly', 'skadi', 'king-bar'], aggression: 0.45,
+  itemOrder: ['wraith-band', 'wraith-band', 'tread-boots', 'storm-maul', 'dragon-lance', 'sanctum', 'sunbreaker', 'thunderhead', 'mirror-wing', 'winter-eye', 'kings-ward'], aggression: 0.45,
 };

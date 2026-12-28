@@ -1,5 +1,7 @@
 # Tide & Stone: bản chơi thử ở mid
 
+> **Bản này đã được thay thế.** Game hiện có đủ 3 đường, 5v5 và 10 tướng; xem README.md.
+
 Trạng thái: **chờ duyệt**. Tên game là tên tạm.
 
 ![Phong cách hình ảnh](2026-12-27-mid-lane-look.png)

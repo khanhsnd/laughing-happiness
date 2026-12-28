@@ -51,6 +51,10 @@ export interface MapSkin {
   /** Low things scattered on open ground. */
   litter: { mountain: StackSource[]; deep: StackSource[]; river: StackSource[] };
   ambient: { day: Rgb; night: Rgb };
+  /** Light over each half of the map, multiplied with the ambient. */
+  mood: { mountain: Rgb; deep: Rgb };
+  /** Low mist drifting over the Deep, 0 to 1. */
+  haze: number;
 }
 
 export interface Skin {

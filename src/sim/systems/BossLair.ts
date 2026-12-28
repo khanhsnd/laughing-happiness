@@ -29,7 +29,7 @@ export class BossLair implements System {
     this.boss = null; this.kills++; this.respawnAt = g.time + g.rng.range(480, 660);
     if (team === Team.Neutral) return;
     for (const h of g.heroes) if (h.team === team) h.earn(135, false);
-    g.events.emit('announce', { text: `${TEAM_NAMES[team]} has slain the Hollow Turtle`, team, tone: 'epic' });
+    g.events.emit('announce', { text: `${TEAM_NAMES[team]} đã hạ Hollow Turtle`, team, tone: 'epic' });
     const pos = killer!.pos;
     const near = g.heroes.filter((h) => h.team === team && h.alive && Math.hypot(h.pos.x - pos.x, h.pos.y - pos.y) < 1800);
     // The strongest nearby hero carries the second life. The player gets first claim.
@@ -41,7 +41,7 @@ export class BossLair implements System {
 
 export function giveSecondLife(hero: Hero): void {
   hero.addModifier({
-    id: 'second-life', name: 'Turtle Heart: returns to life once', icon: 'heart', duration: 300, dispellable: false, visual: 'secondLife',
+    id: 'second-life', name: 'Turtle Heart: sống lại một lần', icon: 'heart', duration: 300, dispellable: false, visual: 'secondLife',
     hooks: {
       removed: (m, expired) => { if (expired && m.owner.alive) m.owner.heal(m.owner.stats.maxHp * 0.3); },
       preventDeath: (m) => {
@@ -50,7 +50,7 @@ export function giveSecondLife(hero: Hero): void {
         u.removeModifier(m);
         u.game.events.emit('fx', { name: 'secondLife', pos: { ...u.pos }, unit: u, duration: 5 });
         u.addModifier({
-          id: 'reviving', name: 'Reviving', duration: 5, dispellable: false, flags: Flag.Stunned | Flag.Invulnerable, visual: 'reviving',
+          id: 'reviving', name: 'Đang sống lại', duration: 5, dispellable: false, flags: Flag.Stunned | Flag.Invulnerable, visual: 'reviving',
           hooks: { removed: (r) => { r.owner.hp = r.owner.stats.maxHp; r.owner.mana = r.owner.stats.maxMana; } },
         }, true);
         return true;

@@ -57,7 +57,7 @@ export class PlayerInput {
     if (u && u.kind === 'hero') { me.issue({ type: 'follow', target: u }, queued); return; }
     this.moveTo(this.point(), queued, true);
   }
-  moveTo(p: Vec2, queued = false, mark = false): void { if (!this.me.alive) return; this.me.issue({ type: 'move', pos: p }, queued); if (mark) this.view.play({ name: 'view.move', pos: p }); }
+  moveTo(p: Vec2, queued = false, mark = false): void { if (!this.me.alive) return; this.me.issue({ type: 'move', pos: p }, queued); if (mark) { this.view.play({ name: 'view.move', pos: p }); this.host.sound('move'); } }
 
   // ---- casting
   begin(a: Ability, self = false): void {
@@ -68,10 +68,10 @@ export class PlayerInput {
     this.aim = { kind: 'cast', ability: a }; if (this.host.quickCast) this.confirm(false);
   }
   reason(a: Ability): string | null {
-    const me = this.me; if (!me.alive) return 'You are dead'; if (a.level === 0) return 'Not learned yet'; if (a.isPassive) return 'This skill is passive';
-    if (a.cooldownLeft > 0) return `Ready in ${Math.ceil(a.cooldownLeft)}s`; if (me.mana < a.manaCost) return 'Not enough mana';
-    if (me.hasFlag(Flag.Stunned)) return 'You are stunned'; if (me.hasFlag(Flag.Silenced)) return 'You are silenced'; if (me.hasFlag(Flag.Hexed)) return 'You are hexed';
-    return a.ready() ? null : 'Cannot use that now';
+    const me = this.me; if (!me.alive) return 'Bạn đang chết'; if (a.level === 0) return 'Chưa học chiêu này'; if (a.isPassive) return 'Chiêu bị động, không cần bấm';
+    if (a.cooldownLeft > 0) return `Còn ${Math.ceil(a.cooldownLeft)} giây nữa`; if (me.mana < a.manaCost) return 'Không đủ năng lượng';
+    if (me.hasFlag(Flag.Stunned)) return 'Bạn đang bị choáng'; if (me.hasFlag(Flag.Silenced)) return 'Bạn đang bị câm lặng'; if (me.hasFlag(Flag.Hexed)) return 'Bạn đang bị biến ếch';
+    return a.ready() ? null : 'Chưa dùng được lúc này';
   }
   private confirm(queued: boolean): void {
     const aim = this.aim, me = this.me, px = this.low(); if (!aim) return;
@@ -84,7 +84,7 @@ export class PlayerInput {
     if (a.def.targeting === 'point') { const u = this.view.pick(px.x, px.y, (x) => x.kind === 'hero' && x !== me); this.order(a, { point: u && a.def.castRange && !a.def.radius ? { ...u.pos } : this.point() }, queued); return; }
     // Forgiving targeting: the unit under the pointer, or the closest valid one near it.
     let u = this.view.pick(px.x, px.y, (x) => a.rejects({ unit: x }) === null); if (!u) { const p = this.point(); u = this.match.game.unitsInRadius(p, 260, (x) => a.rejects({ unit: x }) === null).sort((x, y) => dist(x.pos, p) - dist(y.pos, p) + (x.kind === 'hero' ? -120 : 0) - (y.kind === 'hero' ? -120 : 0))[0] ?? null; }
-    if (!u) { const any = this.view.pick(px.x, px.y); this.host.say(any ? a.rejects({ unit: any }) ?? 'Choose a target' : 'Choose a target'); if (this.host.quickCast) this.aim = null; return; }
+    if (!u) { const any = this.view.pick(px.x, px.y); this.host.say(any ? a.rejects({ unit: any }) ?? 'Hãy chọn mục tiêu' : 'Hãy chọn mục tiêu'); if (this.host.quickCast) this.aim = null; return; }
     this.order(a, { unit: u }, queued);
   }
   private order(ability: Ability, target: CastTarget, queued: boolean): void { this.aim = null; this.me.issue({ type: 'cast', ability, target }, queued); if (target.point) this.view.play({ name: 'view.move', pos: target.point }); }
@@ -100,17 +100,17 @@ export class PlayerInput {
     if (e.code === KEYS.back) { if (this.aim) this.cancel(); else this.host.back(); return; }
     if (e.code === KEYS.pause) { this.host.togglePause(); return; } if (e.code === KEYS.help) { this.host.toggleHelp(); return; }
     const me = this.me, skill = (KEYS.skills as readonly string[]).indexOf(e.code), item = Math.max((KEYS.items as readonly string[]).indexOf(e.code), (KEYS.altItems as readonly string[]).indexOf(e.code));
-    if (skill >= 0 && e.ctrlKey) { e.preventDefault(); if (me.upgrade(skill)) this.host.sound('confirm'); return; }
+    if (skill >= 0 && e.ctrlKey) { e.preventDefault(); if (me.upgrade(skill)) this.host.sound('skillUp'); return; }
     if (e.ctrlKey) return;
     if (e.code === KEYS.shop) { this.host.toggleShop(); return; } if (e.code === KEYS.talents) { this.host.toggleTalents(); return; }
-    if (e.code === KEYS.follow) { this.following = !this.following; this.host.say(this.following ? 'Camera follows your hero' : 'Camera is free'); return; }
+    if (e.code === KEYS.follow) { this.following = !this.following; this.host.say(this.following ? 'Góc nhìn đi theo tướng' : 'Góc nhìn tự do'); return; }
     if (this.host.blocked) return;
     if (skill >= 0) { this.begin(me.abilities[skill], e.altKey); return; }
     if (item >= 0) { const i = me.inventory.slots[item]; if (i?.ability) this.begin(i.ability, e.altKey); return; }
     if (e.code === KEYS.waystone) this.useWaystone(); else if (e.code === KEYS.attack) this.aim = { kind: 'attack' }; else if (e.code === KEYS.stop) { this.cancel(); me.issue({ type: 'idle' }); } else if (e.code === KEYS.hold) me.issue({ type: 'hold' });
-    else if (e.code === KEYS.fortify) { if (!this.match.game.fortify(me.team)) this.host.say(`Fortify is ready in ${Math.ceil(this.match.game.glyphReadyAt[me.team as 0 | 1] - this.match.game.time)}s`); }
+    else if (e.code === KEYS.fortify) { if (!this.match.game.fortify(me.team)) this.host.say(`Gia cố được sau ${Math.ceil(this.match.game.glyphReadyAt[me.team as 0 | 1] - this.match.game.time)} giây`); }
   }
-  useWaystone(): void { if (this.me.inventory.scrolls <= 0) this.host.say('No Waystone Scrolls. Buy one in the shop.'); else this.begin(this.me.inventory.waystone); }
+  useWaystone(): void { if (this.me.inventory.scrolls <= 0) this.host.say('Hết cuộn Waystone. Mua thêm trong cửa hàng.'); else this.begin(this.me.inventory.waystone); }
   /** The small map answers to the same clicks as the ground. */
   mapClick(p: Vec2, button: number, alt: boolean, shift: boolean): void {
     if (alt) { this.host.ping(p, 'gather'); return; }

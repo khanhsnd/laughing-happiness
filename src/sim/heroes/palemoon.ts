@@ -10,14 +10,14 @@ import type { HeroDef } from '../units/Hero';
 class Moonfall extends Ability {
   readonly def: AbilityDef = {
     id: 'palemoon.moonfall', name: 'Moonfall', targeting: 'unit', castRange: 800, castPoint: 0.35, cooldown: [7, 7, 7, 7], manaCost: [90, 100, 110, 120],
-    icon: { glyph: 'moonbeam', color: '#c0dfc8' }, values: { damage: [80, 150, 220, 290] }, description: 'A shaft of moonlight strikes an enemy for {damage} damage and stuns it for 0.5s.',
+    icon: { glyph: 'moonbeam', color: '#c0dfc8' }, values: { damage: [80, 150, 220, 290] }, description: 'Một luồng trăng giáng xuống kẻ địch, gây {damage} sát thương và làm choáng 0,5 giây.',
   };
   cast(t: CastTarget): void { this.fx('moonbeam', t.unit!.pos, { radius: 90 }); this.hurt(t.unit!, this.val('damage')); this.stun(t.unit!, 0.5); }
   override botCast(c: BotContext): CastTarget | null { const chan = c.enemies.find((e) => e.caster.channel && this.inRange(e)); const t = chan ?? nuke(this, c); return t ? { unit: t } : null; }
 }
 class Crescents extends Ability {
   readonly def: AbilityDef = {
-    id: 'palemoon.crescents', name: 'Crescents', targeting: 'passive', icon: { glyph: 'crescent', color: '#8ea9bd' }, values: { bounces: [1, 2, 3, 5], keep: [0.45, 0.5, 0.55, 0.6] }, description: 'Attacks bounce to {bounces} more enemies, keeping {keep%} of the damage each time.',
+    id: 'palemoon.crescents', name: 'Crescents', targeting: 'passive', icon: { glyph: 'crescent', color: '#8ea9bd' }, values: { bounces: [1, 2, 3, 5], keep: [0.45, 0.5, 0.55, 0.6] }, description: 'Đòn đánh nảy sang {bounces} kẻ địch nữa, mỗi lần nảy giữ lại {keep%} sát thương.',
   };
   cast(): void {}
   protected override intrinsic(): ModifierSpec {
@@ -37,7 +37,7 @@ class Crescents extends Ability {
 class WaningStep extends Ability {
   readonly def: AbilityDef = {
     id: 'palemoon.step', name: 'Waning Step', targeting: 'point', affects: 'any', castPoint: 0, cooldown: [16, 14, 12, 10], manaCost: [60, 60, 60, 60], icon: { glyph: 'step', color: '#a98aa5' }, values: { range: [350, 425, 500, 575], evasion: [0.2, 0.3, 0.4, 0.5], damage: [10, 20, 30, 40] },
-    description: 'Glides up to {range} units. For 4s she has {evasion%} evasion and {damage} more attack damage.',
+    description: 'Lướt đi tối đa {range}. Trong 4 giây được {evasion%} né tránh và thêm {damage} sát thương đánh.',
   };
   cast(t: CastTarget): void {
     const o = this.owner, to = toward(o.pos, t.point!, Math.min(this.val('range'), dist(o.pos, t.point!)));
@@ -55,7 +55,7 @@ class WaningStep extends Ability {
 class Eclipse extends Ability {
   readonly def: AbilityDef = {
     id: 'palemoon.eclipse', name: 'Eclipse', targeting: 'none', ultimate: true, radius: 700, castPoint: 0.4, cooldown: [120, 110, 100], manaCost: [200, 275, 350],
-    icon: { glyph: 'eclipse', color: '#e6bf55' }, values: { damage: [120, 170, 220], beams: [8, 11, 14] }, description: 'Darkens the sky and calls {beams} moonbeams over 3.5s on random enemies within 700, for {damage} damage each.',
+    icon: { glyph: 'eclipse', color: '#e6bf55' }, values: { damage: [120, 170, 220], beams: [8, 11, 14] }, description: 'Che tối bầu trời, gọi {beams} luồng trăng trong 3,5 giây xuống ngẫu nhiên kẻ địch trong phạm vi 700. Mỗi luồng gây {damage} sát thương.',
   };
   cast(): void {
     const n = this.val('beams'); let i = 0;
@@ -77,17 +77,17 @@ class Eclipse extends Ability {
 }
 
 export const palemoon: HeroDef = {
-  id: 'palemoon', name: 'Palemoon', title: 'What the Tide Obeys', role: 'carry', team: Team.Deep,
-  lore: 'The sea follows the moon. The moon follows no one.',
+  id: 'palemoon', name: 'Palemoon', title: 'Kẻ thủy triều phải nghe', role: 'carry', team: Team.Deep,
+  lore: 'Biển đi theo trăng. Trăng không theo ai cả.',
   attributes: { primary: 'agi', str: 19, agi: 25, int: 18, strGain: 2.2, agiGain: 3.3, intGain: 1.8 },
   stats: { damageMin: 22, damageMax: 28, armor: 0, moveSpeed: 310, attackRange: 475, projectileSpeed: 1000, attackPoint: 0.4 },
   abilities: [() => new Moonfall(), () => new Crescents(), () => new WaningStep(), () => new Eclipse()],
   talents: [
-    { level: 10, options: [{ text: '+20 Attack Speed', stats: { attackSpeed: 20 } }, { text: '+200 Health', stats: { maxHp: 200 } }] },
-    { level: 15, options: [{ text: '+75 Attack Range', stats: { attackRange: 75 } }, { text: '+90 Moonfall damage', ability: 'palemoon.moonfall', key: 'damage', amount: 90 }] },
-    { level: 20, options: [{ text: '+15% Lifesteal', stats: { lifesteal: 0.15 } }, { text: '+40 Damage', stats: { damage: 40 } }] },
-    { level: 25, options: [{ text: '+70 Eclipse damage', ability: 'palemoon.eclipse', key: 'damage', amount: 70 }, { text: '+25 Agility', stats: { agi: 25 } }] },
+    { level: 10, options: [{ text: '+20 tốc độ đánh', stats: { attackSpeed: 20 } }, { text: '+200 máu', stats: { maxHp: 200 } }] },
+    { level: 15, options: [{ text: '+75 tầm đánh', stats: { attackRange: 75 } }, { text: '+90 sát thương Moonfall', ability: 'palemoon.moonfall', key: 'damage', amount: 90 }] },
+    { level: 20, options: [{ text: '+15% hút máu', stats: { lifesteal: 0.15 } }, { text: '+40 sát thương', stats: { damage: 40 } }] },
+    { level: 25, options: [{ text: '+70 sát thương Eclipse', ability: 'palemoon.eclipse', key: 'damage', amount: 70 }, { text: '+25 Agility', stats: { agi: 25 } }] },
   ],
   skillOrder: ['q', 'w', 'q', 'e', 'q', 'r', 'q', 'w', 'w', 'w', 'e', 'r', 'e', 'e'],
-  itemOrder: ['wraith-band', 'wraith-band', 'tread-boots', 'dragon-lance', 'manta', 'sanctum', 'butterfly', 'skadi', 'daedal', 'blood-sabre'], aggression: 0.45,
+  itemOrder: ['wraith-band', 'wraith-band', 'tread-boots', 'dragon-lance', 'twinblade', 'sanctum', 'mirror-wing', 'winter-eye', 'sunbreaker', 'blood-sabre'], aggression: 0.45,
 };

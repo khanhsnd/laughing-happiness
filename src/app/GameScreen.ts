@@ -32,7 +32,7 @@ export class GameScreen implements InputHost {
     this.hud = new Hud(this.match, this.view, skins, lib, { cast: (a, self) => { if (!this.blocked) this.input.begin(a, self); }, waystone: () => this.input.useWaystone(), plan: (p) => this.ping(me.pos, p), sound: (n) => this.sound(n), menu: () => this.openMenu(), watch: (u) => { this.input.following = false; if (this.view.canSee(u)) this.view.camera.lookAt(u.pos); } });
     root.append(this.hud.el); this.input = new PlayerInput(this.stage, this.match, this.view, this); this.hud.map.onClick = (p, b, alt, shift) => { if (!this.blocked) this.input.mapClick(p, b, alt, shift); };
     audio.follow(this.match, this.view); this.match.game.events.on('gameOver', () => { this.ended = true; setTimeout(() => this.finish(), 3200); }); window.addEventListener('resize', this.resize); this.raf = requestAnimationFrame(this.loop);
-    this.hud.announce('Destroy the enemy Ancient', 'epic');
+    this.hud.announce('Phá nhà chính của địch', 'epic');
   }
   /** Draws once with everything that may appear, so the first spell does not stall. */
   private warm(): void { this.view.stacks.begin(); for (const st of this.view.skins.allStacks()) this.view.stacks.batch(st, 'effect'); this.view.stacks.end(); this.view.pipeline.renderer.compile(this.view.scene, this.view.camera.three); }
@@ -44,7 +44,7 @@ export class GameScreen implements InputHost {
       this.acc += real * this.speed; let n = 0; while (this.acc >= TICK && n < 8 * Math.max(1, this.speed)) { this.assist(); this.match.step(); this.view.capture(); this.acc -= TICK; n++; } if (this.acc > TICK) this.acc = 0;
       this.input.update(real, innerWidth, innerHeight);
     }
-    this.view.render(this.acc / TICK, this.paused ? 0 : real); this.overlay.draw(this.paused ? 0 : real); this.hud.update(real); this.stage.className = this.input.aim ? 'cast' : ''; this.frame++;
+    this.audio.update(); this.view.render(this.acc / TICK, this.paused ? 0 : real); this.overlay.draw(this.paused ? 0 : real); this.hud.update(real); this.stage.className = this.input.aim ? 'cast' : ''; this.frame++;
   };
   private assist(): void { if (this.s.autoBuy) this.shopper.update(TICK); if (this.s.autoSkill) this.skiller.update(); }
   /** Steps the picture down on machines that cannot keep up. Rules and speed never change. */
@@ -52,29 +52,29 @@ export class GameScreen implements InputHost {
 
   // ---- what input and HUD may ask for
   get quickCast(): boolean { return this.s.quickCast; } get edgePan(): boolean { return this.s.edgePan; } get blocked(): boolean { return this.paused || this.ended; }
-  say(t: string): void { this.hud.say(t); this.audio.play('ui', 0.7, 0.3); }
-  sound(n: string): void { this.audio.play(n as 'ui', 1, 0.5); }
+  say(t: string): void { this.hud.say(t); this.audio.play('deniedClick'); }
+  sound(n: string): void { this.audio.play(n); }
   toggleShop(): void { this.hud.shop.toggle(); } toggleScores(on: boolean): void { this.hud.scores(on); } toggleTalents(): void { this.hud.toggleTalents(); }
   togglePause(): void { if (this.menu) this.closeMenu(); else this.openMenu(); } toggleHelp(): void { this.togglePause(); }
   back(): boolean { if (this.menu) { this.closeMenu(); return true; } if (this.hud.back()) return true; this.openMenu(); return true; }
   ping(p: Vec2, want: Plan['type']): void {
-    const me = this.match.player!, team = me.team as 0 | 1, plan = planAt(this.match, team, p, want); if (want === 'boss' && plan.type !== 'boss') { this.say('The Hollow Turtle is not alive right now'); return; }
-    this.match.brains[team].order(plan, 40); this.hud.map.ping('pos' in plan ? plan.pos : p); this.view.play({ name: 'view.move', pos: p }); this.sound('confirm'); this.hud.say({ push: 'Your team moves to push', defend: 'Your team moves to defend', boss: 'Your team moves to the Turtle', gather: 'Your team gathers here', lane: '', farm: '' }[plan.type]);
+    const me = this.match.player!, team = me.team as 0 | 1, plan = planAt(this.match, team, p, want); if (want === 'boss' && plan.type !== 'boss') { this.say('Hollow Turtle chưa xuất hiện'); return; }
+    this.match.brains[team].order(plan, 40); this.hud.map.ping('pos' in plan ? plan.pos : p); this.view.play({ name: 'view.move', pos: p }); this.sound('ping'); this.hud.say({ push: 'Cả đội đi đẩy đường', defend: 'Cả đội về thủ', boss: 'Cả đội đi đánh Rùa', gather: 'Cả đội tập hợp ở đây', lane: '', farm: '' }[plan.type]);
   }
 
   // ---- menus
   private openMenu(): void {
     if (this.ended || this.menu) return; this.paused = true; const s = this.s, done = () => { save(s); this.audio.setVolume(s.volume, s.music); };
     const range = (n: string, k: 'volume' | 'music') => h('label', {}, n, h('input', { id: k, type: 'range', min: '0', max: '1', step: '0.05', value: String(s[k]), oninput: (e: Event) => { s[k] = Number((e.target as HTMLInputElement).value); done(); } })), check = (n: string, k: 'quickCast' | 'edgePan' | 'autoBuy' | 'autoSkill') => h('label', {}, n, h('input', { id: k, type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; done(); } }));
-    const detail = h('div.btns'), draw = () => detail.replaceChildren(...(['auto', 'high', 'low'] as const).map((d) => h('button', { 'aria-pressed': String(s.detail === d), onclick: () => { s.detail = d; this.quality = d === 'low' ? 2 : 0; this.resize(); done(); draw(); } }, { auto: 'Adapt', high: 'Full', low: 'Light' }[d]))); draw();
-    const keys: [string, string][] = [['Right-click', 'Move, attack or follow'], ['Q W E R', 'Skills. Ctrl + key learns one'], ['Z X C V B N', 'Items, also 1 to 6'], ['Alt + skill', 'Use on yourself'], ['A', 'Attack move. On a weak ally creep: deny'], ['S, H', 'Stop, hold position'], ['T', 'Waystone: travel to a building'], ['F', 'Shop'], ['U', 'Talents'], ['G', 'Fortify buildings'], ['Alt + click', 'Send your team there'], ['Space, Y', 'Jump to hero, follow hero'], ['Shift', 'Queue orders'], ['Wheel, arrows', 'Zoom, move camera'], ['Tab, P', 'Scores, pause']];
-    this.menu = h('div.menu', {}, h('div.panel.on', {}, h('h2', {}, 'Paused'), h('div.btns', {}, h('button.primary', { onclick: () => this.closeMenu() }, 'Back to the battle'), h('button', { onclick: () => { this.dispose(); this.leave(); } }, 'Leave match')), h('div.keys', {}, ...keys.flatMap(([a, b]) => [h('b', {}, a), h('span', {}, b)])), h('div.opts', {}, check('Quick cast: skills fire at the pointer', 'quickCast'), check('Move camera at screen edges', 'edgePan'), check('Buy recommended items for me', 'autoBuy'), check('Learn skills for me', 'autoSkill'), range('Sound', 'volume'), range('Music', 'music'), h('label', {}, 'Picture detail', detail))));
+    const detail = h('div.btns'), draw = () => detail.replaceChildren(...(['auto', 'high', 'low'] as const).map((d) => h('button', { 'aria-pressed': String(s.detail === d), onclick: () => { s.detail = d; this.quality = d === 'low' ? 2 : 0; this.resize(); done(); draw(); } }, { auto: 'Tự chỉnh', high: 'Đầy đủ', low: 'Nhẹ máy' }[d]))); draw();
+    const keys: [string, string][] = [['Chuột phải', 'Đi, đánh, hoặc đi theo'], ['Q W E R', 'Chiêu. Giữ Ctrl để học chiêu'], ['Z X C V B N', 'Món đồ, hoặc phím 1 đến 6'], ['Alt + chiêu', 'Dùng lên chính mình'], ['A', 'Vừa đi vừa đánh. Bấm vào lính mình yếu máu để từ chối'], ['S, H', 'Dừng lại, giữ vị trí'], ['T', 'Waystone: dịch chuyển tới công trình'], ['F', 'Cửa hàng'], ['U', 'Thiên phú'], ['G', 'Gia cố công trình'], ['Alt + bấm chuột', 'Gọi cả đội tới đó'], ['Space, Y', 'Về chỗ tướng, đi theo tướng'], ['Shift', 'Xếp lệnh nối tiếp'], ['Lăn chuột, mũi tên', 'Phóng to, di chuyển góc nhìn'], ['Tab, P', 'Bảng điểm, tạm dừng']];
+    this.menu = h('div.menu', {}, h('div.panel.on', {}, h('h2', {}, 'Tạm dừng'), h('div.btns', {}, h('button.primary', { onclick: () => this.closeMenu() }, 'Quay lại trận'), h('button', { onclick: () => { this.dispose(); this.leave(); } }, 'Rời trận')), h('div.keys', {}, ...keys.flatMap(([a, b]) => [h('b', {}, a), h('span', {}, b)])), h('div.opts', {}, check('Dùng chiêu nhanh: bấm phím là tung ngay', 'quickCast'), check('Đẩy chuột ra mép để di chuyển góc nhìn', 'edgePan'), check('Tự mua đồ gợi ý', 'autoBuy'), check('Tự học chiêu', 'autoSkill'), range('Âm thanh', 'volume'), range('Nhạc nền', 'music'), h('label', {}, 'Độ chi tiết hình', detail))));
     this.root.append(this.menu);
   }
   private closeMenu(): void { this.menu?.remove(); this.menu = null; this.paused = false; this.last = performance.now(); }
   private finish(): void {
-    const g = this.match.game, won = g.winner === this.match.player!.team; this.audio.play(won ? 'big_kill' : 'downed', 0.6, 1); this.hud.scores(false);
-    this.root.append(h('div.menu.end', {}, h('div.panel.on.board', {}, h('h2', { style: `color:${won ? '#ffe08a' : '#cf4a2a'}` }, won ? 'Victory' : 'Defeat'), h('p', {}, `${g.winner === 0 ? 'The Mountain' : 'The Deep'} stands after ${clock(g.time)}.`), this.hud.table(), h('div.btns', {}, h('button.primary', { onclick: () => { this.dispose(); this.leave(); } }, 'Play again')))));
+    const g = this.match.game, won = g.winner === this.match.player!.team; this.hud.scores(false);
+    this.root.append(h('div.menu.end', {}, h('div.panel.on.board', {}, h('h2', { style: `color:${won ? '#ffe08a' : '#cf4a2a'}` }, won ? 'Chiến thắng' : 'Thất bại'), h('p', {}, `${g.winner === 0 ? 'Phe Núi' : 'Phe Biển'} đứng vững sau ${clock(g.time)}.`), this.hud.table(), h('div.btns', {}, h('button.primary', { onclick: () => { this.dispose(); this.leave(); } }, 'Chơi lại')))));
   }
   dispose(): void { cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.resize); this.input.dispose(); this.view.pipeline.renderer.dispose(); this.root.replaceChildren(); }
 }

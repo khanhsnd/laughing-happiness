@@ -94,7 +94,7 @@ export class MatchView {
     // Nearest and brightest first, in case there are more lights than fit.
     fx.lights.sort((a, b) => weight(b, cam) - weight(a, cam));
     const v = g.vision, t = this.team as 0 | 1 | null, dead = this.match.player && !this.match.player.alive ? 1 : 0;
-    this.pipeline.render(this.scene, cam.three, { fog: t === null || v.revealAll ? null : v.fog[t], explored: t === null ? null : v.explored[t], night: g.night, time: this.time, lights: fx.lights, desaturate: dead * 0.75, ambientDay: this.skins.map.ambient.day, ambientNight: this.skins.map.ambient.night });
+    this.pipeline.render(this.scene, cam.three, { fog: t === null || v.revealAll ? null : v.fog[t], explored: t === null ? null : v.explored[t], night: g.night, time: this.time, lights: fx.lights, desaturate: dead * 0.75, ambientDay: this.skins.map.ambient.day, ambientNight: this.skins.map.ambient.night, moods: [this.skins.map.mood.mountain, this.skins.map.mood.deep], haze: this.skins.map.haze });
   }
 
   private drawShot(s: Shot, alpha: number, dt: number): void {
