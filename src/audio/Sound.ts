@@ -21,8 +21,8 @@ export class Sound {
     try {
       const c = (this.ctx = new AudioContext()), squash = c.createDynamicsCompressor(); this.out = c.createGain(); squash.threshold.value = -16; squash.ratio.value = 5; this.out.connect(squash).connect(c.destination); this.setVolume(this.volume, this.musicVolume);
       this.music = new Audio(`${this.base}theme.mp3`); this.music.loop = true; this.music.volume = this.musicVolume; void this.music.play().catch(() => {});
-      // A few at a time, so the picture never stutters while they are made.
-      for (const id of Object.keys(SOUNDS)) { await this.prepare(id); await new Promise((r) => setTimeout(r, 0)); }
+      // A short batch between frames: the picture keeps moving, and a slow computer still has its sounds before the first wave.
+      let since = performance.now(); for (const id of Object.keys(SOUNDS)) { await this.prepare(id); if (performance.now() - since > 25) { await new Promise((r) => setTimeout(r, 0)); since = performance.now(); } }
       for (const b of Object.keys(BEDS) as Bed[]) { this.lay(b); await new Promise((r) => setTimeout(r, 0)); }
     } catch { /* The game is fully playable in silence. */ }
   }
@@ -41,7 +41,7 @@ export class Sound {
 
   play(name: string, pos?: Vec2, gain = 1, rate = 1): void {
     const c = this.ctx, id = name in SOUNDS ? name : ALIAS[name] ?? '', b = this.data.get(id); if (!c || !b || this.voices > 40) return; let pan = 0; gain *= SOUNDS[id].gain;
-    if (pos) { if (!this.view) return; const cam = this.view.camera, dx = pos.x / 80 - cam.x, d = Math.hypot(dx, pos.y / 80 - cam.z); gain *= Math.max(0, 1 - d / 26) ** 1.3; pan = Math.max(-0.7, Math.min(0.7, dx / 20)); }
+    if (pos) { if (!this.view) return; const cam = this.view.camera, dx = pos.x / 80 - cam.x, d = Math.hypot(dx, pos.y / 80 - cam.z); gain *= Math.max(0, 1 - d / 36) ** 1.3; pan = Math.max(-0.7, Math.min(0.7, dx / 28)); }
     if (gain < 0.012 || c.currentTime - (this.last.get(id) ?? -9) < 0.045) return; this.last.set(id, c.currentTime);
     const n = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); n.buffer = b; n.playbackRate.value = (SOUNDS[id].rate ?? 1) * rate * (pos ? 0.93 + Math.random() * 0.14 : 1); g.gain.value = gain; p.pan.value = pan; n.connect(g).connect(p).connect(this.out); this.voices++; n.onended = () => { this.voices--; }; n.start();
   }

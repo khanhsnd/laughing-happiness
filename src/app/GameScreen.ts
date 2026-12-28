@@ -40,7 +40,7 @@ export class GameScreen implements InputHost {
   private readonly resize = (): void => { this.view.pipeline.resize(innerWidth, innerHeight, devicePixelRatio || 1, HEIGHTS[this.quality]); this.view.pipeline.shadowsOn = this.quality < 2; this.view.pipeline.bloomOn = this.quality < 2; };
 
   private readonly loop = (now: number): void => {
-    this.raf = requestAnimationFrame(this.loop); const real = Math.min(0.1, (now - this.last) / 1000 || 0); this.last = now; this.adapt(real);
+    this.raf = requestAnimationFrame(this.loop); const passed = (now - this.last) / 1000 || 0, real = Math.min(0.1, passed); this.last = now; this.adapt(passed);
     if (!this.paused) {
       this.acc += real * this.speed; let n = 0; while (this.acc >= TICK && n < 8 * Math.max(1, this.speed)) { this.assist(); this.match.step(); this.view.capture(); this.acc -= TICK; n++; } if (this.acc > TICK) this.acc = 0;
       this.input.update(real, innerWidth, innerHeight);
@@ -49,7 +49,7 @@ export class GameScreen implements InputHost {
   };
   private assist(): void { if (this.s.autoBuy) this.shopper.update(TICK); if (this.s.autoSkill) this.skiller.update(); }
   /** Steps the picture down on machines that cannot keep up. Rules and speed never change. */
-  private adapt(dt: number): void { if (this.s.detail !== 'auto' || this.frame < 60 || dt >= 0.1 || this.paused) return; this.slowFor = Math.max(0, this.slowFor + (dt > 0.026 ? dt : -dt * 1.5)); if (this.slowFor > 3 && this.quality < 2) { this.quality++; this.slowFor = 0; this.resize(); } }
+  private adapt(dt: number): void { if (this.s.detail !== 'auto' || this.frame < 20 || dt > 1 || this.paused) return; this.slowFor = Math.max(0, this.slowFor + (dt > 0.026 ? Math.min(dt, 0.25) : -dt * 1.5)); if (this.slowFor > 3 && this.quality < 2) { this.quality++; this.slowFor = 0; this.resize(); } }
 
   // ---- what input and HUD may ask for
   get quickCast(): boolean { return this.s.quickCast; } get edgePan(): boolean { return this.s.edgePan; } get blocked(): boolean { return this.paused || this.ended; }
